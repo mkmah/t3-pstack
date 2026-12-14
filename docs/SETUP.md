@@ -124,7 +124,7 @@ Common issues:
 
 GitHub PR workflows (`babysit` / `watch-pr`, `shipping`) optionally use `gh` and [Bun](https://bun.sh/). Neither is needed to install `t3-pstack` or run local reviews.
 
-To roll back to 2.11.1, follow the [3.0.0 release notes](../CHANGES-chhoumann.md#300---load-pstack-only-on-t3-launches): run `disable`, remove the T3 launch settings above, and run the pinned 2.11.1 install command there. Rolling back restores global installs outside T3 Code:
+To roll back to 2.11.1, follow the [3.0.0 release notes](https://github.com/chhoumann/t3-pstack/blob/main/CHANGES.md#300---load-pstack-only-on-t3-launches): run `disable`, remove the T3 launch settings above, and run the pinned 2.11.1 install command there. Rolling back restores global installs outside T3 Code:
 
 - Delete the empty off marker (`rm ~/.local/share/t3-pstack/off`, or `Remove-Item ~/.local/share/t3-pstack/off` in PowerShell), or a later `update` removes the global install and leaves `t3-pstack` off.
 - Pin `#v2.11.1` on every installer command while staying on 2.11.1.

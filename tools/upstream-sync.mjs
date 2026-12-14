@@ -20,8 +20,9 @@
 //           failure, or a change to code, hooks, manifests, or a file mode
 //   failed  tools/sync.mjs failed for a component; the tree is restored
 //
-// On merge and hold it bumps VERSION's patch, writes the CHANGES.md entry,
-// restamps the upstream SHA in the notice files, and runs the generator.
+// On merge and hold it restamps the upstream SHA in the notice files, writes
+// a patch changeset that lists the upstream commits, and runs the generator.
+// The release itself waits for the Changesets version pull request.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
@@ -42,16 +43,9 @@ const read = (path) => readFileSync(path, "utf8");
 // whether upstream's change is safe to ship unreviewed.
 const BOOKKEEPING = new Set([
   "tools/upstream.json",
-  "VERSION",
-  "CHANGES.md",
   "README.md",
   "NOTICE.md",
   "NOTICE-skills.md",
-  "package.json",
-  ".claude-plugin/marketplace.json",
-  "plugins/pstack/.claude-plugin/plugin.json",
-  "plugins/pstack/.codex-plugin/plugin.json",
-  "plugins/pstack/.antigravity-plugin/plugin.json",
   "plugins/pstack/skills/poteto-mode/references/licenses/NOTICE.md",
 ]);
 
@@ -119,22 +113,15 @@ function main() {
     if (line.includes("mode change")) reasons.push(`file mode: ${line.trim()}`);
   }
 
-  const version = bump(read("VERSION").trim());
-  writeFileSync("VERSION", version + "\n");
   restampNotices(pins, target);
-  writeChanges(version, pins, target, files);
+  writeChangeset(pins, target, files);
 
   const gen = spawnSync("bun", ["tools/generate.mjs"], { encoding: "utf8" });
   if (gen.status !== 0) reasons.push(`generator failed:\n${(gen.stdout + gen.stderr).trim()}`);
 
   const decision = reasons.length ? "hold" : "merge";
   writeReport({ decision, target, pins, reasons, log, files });
-  output({ decision, target, version });
-}
-
-function bump(version) {
-  const [major, minor, patch] = version.split("-")[0].split(".").map(Number);
-  return `${major}.${minor}.${patch + 1}`;
+  output({ decision, target });
 }
 
 function restampNotices(pins, target) {
@@ -153,24 +140,20 @@ function upstreamCommits(pins, target) {
     .filter(Boolean);
 }
 
-function writeChanges(version, pins, target, files) {
+function writeChangeset(pins, target, files) {
   const commits = upstreamCommits(pins, target);
   const plugin = files.filter((f) => f.startsWith("plugins/pstack/") && !BOOKKEEPING.has(f));
-  const entry = [
-    `## ${version} - Sync upstream pstack to ${target.slice(0, 7)}`,
+  const body = [
+    "---",
+    '"t3-pstack": patch',
+    "---",
     "",
-    `The daily sync moved every component from cursor/plugins \`${pins.map((p) => p.slice(0, 7)).join("`, `")}\` to \`${target.slice(0, 7)}\`.`,
-    "",
-    "Upstream commits:",
+    `Sync upstream pstack from cursor/plugins \`${pins.map((p) => p.slice(0, 7)).join("`, `")}\` to \`${target.slice(0, 7)}\`, changing ${plugin.length} plugin files.`,
     "",
     ...commits.map((c) => `- ${c.replace(/^(\S+)/, "`$1`")}`),
     "",
-    `Plugin files changed: ${plugin.length}.`,
-    "",
   ].join("\n");
-  const changes = read("CHANGES.md");
-  const at = changes.indexOf("\n## ");
-  writeFileSync("CHANGES.md", changes.slice(0, at + 1) + entry + "\n" + changes.slice(at + 1));
+  writeFileSync(`.changeset/upstream-${target.slice(0, 7)}.md`, body);
 }
 
 function writeReport({ decision, target, pins, reasons, log, files }) {

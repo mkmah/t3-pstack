@@ -7,7 +7,7 @@
 // Sources of truth:
 //   VERSION  -> the "version" field in the Claude Code, Codex, and Antigravity manifests,
 //               the Claude Code marketplace entry, and package.json
-//   CHANGES.md must carry a heading for the current VERSION (release completeness)
+//   CHANGELOG.md must carry a heading for the current VERSION (release completeness)
 //   plugins/pstack/models.json (the T3 model policy: tier defaults and roles)
 //     -> each model-consuming skill's "## Models" section and setup-pstack's
 //        sheet block (tools/derive-t3.mjs)
@@ -106,27 +106,28 @@ function outsideFences(lines) {
   });
 }
 
-// Plugin auto-update installs by version number, so a CHANGES entry whose
-// VERSION bump was forgotten ships nothing.
+// Plugin auto-update installs by version number, so a VERSION with no
+// CHANGELOG.md entry ships nothing. `changeset version` writes each entry as a
+// bare "## <version>" heading.
 export function assertChangesHeading(changelog, version) {
   const lines = outsideFences(changelog.split("\n"));
-  const current = lines.find((line) => line.startsWith(`## ${version} `));
-  if (!current) throw new Error(`CHANGES.md has no "## ${version} - <title>" heading`);
+  const current = lines.find((line) => line === `## ${version}`);
+  if (!current) throw new Error(`CHANGELOG.md has no "## ${version}" heading`);
   // An entry is a heading whose first word carries a version, at any level or
   // decoration: "# 1.2.3", "## v1.2.3", "## [1.2.3]". A heading without one is
   // not read as an entry.
   const leadsWithVersion = (line) => /(?:^|\D)\d+\.\d+\.\d/.test(line.match(/^#+\s*(\S*)/)?.[1] ?? "");
   const newest = lines.find(leadsWithVersion);
-  if (newest !== current) throw new Error(`CHANGES.md's newest release heading is "${newest}", but VERSION is ${version}`);
+  if (newest !== current) throw new Error(`CHANGELOG.md's newest release heading is "${newest}", but VERSION is ${version}`);
   const headings = lines.filter((line) => /^## \d+\.\d+\.\d+/.test(line));
-  const wellFormed = new RegExp(`^## ${VERSION_RE.source} - \\S`);
+  const wellFormed = new RegExp(`^## ${VERSION_RE.source}$`);
   const malformed = headings.filter((line) => !wellFormed.test(line));
   if (malformed.length) {
-    throw new Error(`CHANGES.md release headings read "## <version> - <title>":\n${malformed.join("\n")}`);
+    throw new Error(`CHANGELOG.md release headings read "## <version>":\n${malformed.join("\n")}`);
   }
   const versions = headings.map((line) => line.split(" ")[1]);
   const repeated = headings.filter((_, i) => versions.indexOf(versions[i]) !== versions.lastIndexOf(versions[i]));
-  if (repeated.length) throw new Error(`CHANGES.md heads two entries with one version:\n${repeated.join("\n")}`);
+  if (repeated.length) throw new Error(`CHANGELOG.md heads two entries with one version:\n${repeated.join("\n")}`);
 }
 
 // Validate the shared subset of the Agent Skills contract: every skill needs a
@@ -441,7 +442,7 @@ export function validateAntigravityHooks(hooksJson, { statOf, file = "hooks.json
 // delivers a new entry at the next app-server start, so a changed hooks file
 // silently stops the hook in every home until the installer trusts it again.
 // Each hooks file is pinned with the release that last changed it, and that
-// release's CHANGES entry must tell users to rerun the installer. `shipped`
+// release's CHANGELOG.md entry must tell users to rerun the installer. `shipped`
 // holds VERSION and the hooks files as origin/main has them, since main is
 // what the marketplaces deliver: a file that differs from main's changes in
 // this release, so its pin must name this release, and VERSION must be newer
@@ -450,7 +451,7 @@ export function frozenHookFaults({ pins, files, version, changelog, shipped }) {
   const faults = Object.keys(files)
     .filter((path) => !Object.hasOwn(pins, path))
     .map((path) => `${path} has no pin in ${FROZEN_HOOKS}`);
-  const entry = changelog.split(/^## /m).find((section) => section.startsWith(`${version} `)) ?? "";
+  const entry = changelog.split(/^## /m).find((section) => section.startsWith(`${version}\n`)) ?? "";
   for (const [path, pin] of Object.entries(pins)) {
     if (!Object.hasOwn(files, path)) {
       faults.push(`${FROZEN_HOOKS} pins ${path}, which no manifest names`);
@@ -462,14 +463,14 @@ export function frozenHookFaults({ pins, files, version, changelog, shipped }) {
       faults.push(
         `${path} changed, which stops its hook in every Codex home until the installer reruns. ` +
           `Pin "sha256": "${digest}" and "changedIn": "${version}" in ${FROZEN_HOOKS}, ` +
-          `and tell users to rerun the installer in CHANGES.md's ${version} entry.`,
+          `and tell users to rerun the installer in CHANGELOG.md's ${version} entry.`,
       );
     } else if (changed && Bun.semver.order(version, shipped.version) <= 0) {
       faults.push(`${path} differs from origin/main, which ships ${shipped.version}, so this change needs a VERSION newer than that, not ${version}`);
     } else if (changed && pin.changedIn !== version) {
       faults.push(`${path} differs from origin/main, so its pin's "changedIn" must be ${version}, not ${pin.changedIn}`);
     } else if (pin.changedIn === version && !/rerun the installer/i.test(entry)) {
-      faults.push(`${path} changes in ${version}, but CHANGES.md's ${version} entry does not tell users to rerun the installer`);
+      faults.push(`${path} changes in ${version}, but CHANGELOG.md's ${version} entry does not tell users to rerun the installer`);
     }
   }
   return faults;
@@ -502,7 +503,7 @@ export function plan(root, models) {
   const read = (rel) => readFileSync(join(root, rel), "utf8");
   const version = read("VERSION").trim();
   if (!VERSION_LINE.test(version)) throw new Error(`VERSION must be MAJOR.MINOR.PATCH[-PRERELEASE], got "${version}"`);
-  assertChangesHeading(read("CHANGES.md"), version);
+  assertChangesHeading(read("CHANGELOG.md"), version);
   models ??= loadModels(root);
 
   // A stamp edits the text planned so far for its path, so producers on one
@@ -619,7 +620,7 @@ export function problems(root, models) {
       pins: JSON.parse(read(FROZEN_HOOKS)),
       files: Object.fromEntries(paths.map((path) => [path, read(path)])),
       version: read("VERSION").trim(),
-      changelog: read("CHANGES.md"),
+      changelog: read("CHANGELOG.md"),
       shipped: shippedOnMain(root, paths),
     });
     if (faults.length) throw new Error(faults.join("\n"));

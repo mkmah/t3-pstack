@@ -130,7 +130,7 @@ To stop automatic routing while keeping skills callable, add `session hook: off`
 
 ## Updates
 
-This fork syncs itself. Every day at 05:23 UTC, [`upstream-sync.yml`](.github/workflows/upstream-sync.yml) runs [`tools/upstream-sync.mjs`](tools/upstream-sync.mjs) against [cursor/plugins](https://github.com/cursor/plugins). When upstream changed only skill Markdown and the sync, generator, and tests pass, it commits to `main` and tags the release. Run [`update`](#set-up-t3-code) to take each release onto your machine. When upstream changed code, hooks, or file modes, or a rewrite rule conflicts, it opens one pull request on `sync/upstream` for review instead, and when the sync cannot run it opens an issue. Close and reopen that pull request to run CI on it. Merging it releases through [`release.yml`](.github/workflows/release.yml).
+This fork syncs itself. Every day at 05:23 UTC, [`upstream-sync.yml`](.github/workflows/upstream-sync.yml) runs [`tools/upstream-sync.mjs`](tools/upstream-sync.mjs) against [cursor/plugins](https://github.com/cursor/plugins). When upstream changed only skill Markdown and the sync, generator, and tests pass, it commits to `main` with a patch changeset. Releases go through [Changesets](https://github.com/changesets/changesets): [`release.yml`](.github/workflows/release.yml) keeps one "chore(release): version packages" pull request open, and merging it tags `v<version>` and publishes the GitHub release. Run [`update`](#set-up-t3-code) to take each release onto your machine. When upstream changed code, hooks, or file modes, or a rewrite rule conflicts, it opens one pull request on `sync/upstream` for review instead, and when the sync cannot run it opens an issue. Close and reopen that pull request to run CI on it. Merging it adds its changeset to the version pull request.
 
 Run [`update`](#set-up-t3-code) after a release or when you add a provider CLI. It updates your local plugin files and refreshes Codex's hook approval, which Codex resets on file changes. If `t3-pstack` is off, `update` leaves it off.
 
@@ -140,7 +140,7 @@ To check one release instead of `main`, pin its tag:
 npx -y github:mkmah/t3-pstack#v1.0.0 doctor
 ```
 
-Release notes live in [CHANGES.md](CHANGES.md), and the history before the fork in [CHANGES-chhoumann.md](CHANGES-chhoumann.md). For custom paths and forks, see [Custom locations](docs/SETUP.md#custom-locations).
+Release notes live in [CHANGELOG.md](CHANGELOG.md), and the history before the fork in [chhoumann/t3-pstack's CHANGES.md](https://github.com/chhoumann/t3-pstack/blob/main/CHANGES.md). For custom paths and forks, see [Custom locations](docs/SETUP.md#custom-locations).
 
 ## Coexistence
 

@@ -128,30 +128,30 @@ describe("stampVersion", () => {
 
 describe("assertChangesHeading", () => {
   test("requires the current version's heading and one shape for every release heading", () => {
-    expect(() => assertChangesHeading("## 0.9.1 - title\n## 0.9.0 - older\n", "0.9.1")).not.toThrow();
-    expect(() => assertChangesHeading("## 0.9.10 - title\n", "0.9.1")).toThrow('no "## 0.9.1 - <title>" heading');
-    expect(() => assertChangesHeading("## 0.9.1 - title\n## 0.9.0 — em dash\n## 0.8.9\n", "0.9.1")).toThrow(
-      'read "## <version> - <title>":\n## 0.9.0 — em dash\n## 0.8.9',
+    expect(() => assertChangesHeading("## 0.9.1\n## 0.9.0\n", "0.9.1")).not.toThrow();
+    expect(() => assertChangesHeading("## 0.9.10\n", "0.9.1")).toThrow('no "## 0.9.1" heading');
+    expect(() => assertChangesHeading("## 0.9.1\n## 0.9.0 - titled\n## 0.8.9 — em dash\n", "0.9.1")).toThrow(
+      'read "## <version>":\n## 0.9.0 - titled\n## 0.8.9 — em dash',
     );
   });
 
   test("a heading newer than VERSION fails naming both, so an entry without a bump cannot ship", () => {
-    expect(() => assertChangesHeading("# Changes\n\n## 0.9.71 - newer\n\n## 0.9.70 - current\n", "0.9.70")).toThrow(
-      'CHANGES.md\'s newest release heading is "## 0.9.71 - newer", but VERSION is 0.9.70',
+    expect(() => assertChangesHeading("# Changes\n\n## 0.9.71\n\n## 0.9.70\n", "0.9.70")).toThrow(
+      'CHANGELOG.md\'s newest release heading is "## 0.9.71", but VERSION is 0.9.70',
     );
   });
 
   test("a newer version that only extends VERSION fails like any other", () => {
-    expect(() => assertChangesHeading("# Changes\n\n## 0.9.70 - newer\n\n## 0.9.7 - current\n", "0.9.7")).toThrow(
-      'CHANGES.md\'s newest release heading is "## 0.9.70 - newer", but VERSION is 0.9.7',
+    expect(() => assertChangesHeading("# Changes\n\n## 0.9.70\n\n## 0.9.7\n", "0.9.7")).toThrow(
+      'CHANGELOG.md\'s newest release heading is "## 0.9.70", but VERSION is 0.9.7',
     );
   });
 
-  test.each(["## v0.9.71 - newer", "## [0.9.71] - newer", "##  0.9.71 - newer", "##0.9.71 - newer", "### 0.9.71 - newer", "# 0.9.71 - newer"])(
+  test.each(["## v0.9.71", "## [0.9.71]", "##  0.9.71", "##0.9.71", "### 0.9.71", "# 0.9.71"])(
     "an entry headed %s above the VERSION heading fails, whatever its level, spacing, or decoration",
     (heading) => {
-      expect(() => assertChangesHeading(`# Changes\n\n${heading}\n\n## 0.9.70 - current\n`, "0.9.70")).toThrow(
-        `CHANGES.md's newest release heading is "${heading}", but VERSION is 0.9.70`,
+      expect(() => assertChangesHeading(`# Changes\n\n${heading}\n\n## 0.9.70\n`, "0.9.70")).toThrow(
+        `CHANGELOG.md's newest release heading is "${heading}", but VERSION is 0.9.70`,
       );
     },
   );
@@ -159,29 +159,29 @@ describe("assertChangesHeading", () => {
   test.each(["## About this file", "## Unreleased", "## Format since 0.9.13", "## 2.0 plans"])(
     "a heading that does not lead with a three-part version is no entry and may sit above the newest: %s",
     (heading) => {
-      expect(() => assertChangesHeading(`# Changes\n\n${heading}\n\n## 0.9.71 - new\n\n## 0.9.70 - old\n`, "0.9.71")).not.toThrow();
+      expect(() => assertChangesHeading(`# Changes\n\n${heading}\n\n## 0.9.71\n\n## 0.9.70\n`, "0.9.71")).not.toThrow();
     },
   );
 
   test("a version that heads two entries fails naming both, so new work under the old number cannot ship", () => {
-    expect(() => assertChangesHeading("# Changes\n\n## 0.9.70 - newer work\n\n## 0.9.70 - current\n", "0.9.70")).toThrow(
-      "CHANGES.md heads two entries with one version:\n## 0.9.70 - newer work\n## 0.9.70 - current",
+    expect(() => assertChangesHeading("# Changes\n\n## 0.9.70\n\n## 0.9.70\n", "0.9.70")).toThrow(
+      "CHANGELOG.md heads two entries with one version:\n## 0.9.70\n## 0.9.70",
     );
   });
 
   test("a heading that is not a release may sit below the newest entry", () => {
-    expect(() => assertChangesHeading("## 0.9.1 - title\n\n## Upstream review\n\n## 0.9.0 - older\n", "0.9.1")).not.toThrow();
+    expect(() => assertChangesHeading("## 0.9.1\n\n## Upstream review\n\n## 0.9.0\n", "0.9.1")).not.toThrow();
   });
 
   test.each([
-    ["an older heading quoted in the newest entry", "## 0.9.71 - new\n\n```\n## 0.9.70 - old\n```\n\n## 0.9.70 - old\n"],
-    ["a sample heading above the first entry", "```md\n## 1.2.3 - title\n```\n\n## 0.9.71 - new\n\n## 0.9.70 - old\n"],
-    ["a tilde fence", "## 0.9.71 - new\n\n~~~\n## 0.9.70 - old\n~~~\n\n## 0.9.70 - old\n"],
-    ["an indented fence", "## 0.9.71 - new\n\n ```\n## 0.9.70 - old\n ```\n\n## 0.9.70 - old\n"],
-    ["a longer fence holding a shorter one", "## 0.9.71 - new\n\n````\n```\n## 0.9.70 - old\n```\n````\n\n## 0.9.70 - old\n"],
-    ["a tilde line inside a backtick fence", "## 0.9.71 - new\n\n```\n~~~\n## 0.9.70 - old\n~~~\n```\n\n## 0.9.70 - old\n"],
-    ["a longer run closing a shorter fence", "```\n## 1.2.3 - sample\n````\n\n## 0.9.71 - new\n\n## 0.9.70 - old\n"],
-    ["a marker with an info string inside a fence", "```\n```md\n## 1.2.3 - sample\n```\n\n## 0.9.71 - new\n\n## 0.9.70 - old\n"],
+    ["an older heading quoted in the newest entry", "## 0.9.71\n\n```\n## 0.9.70\n```\n\n## 0.9.70\n"],
+    ["a sample heading above the first entry", "```md\n## 1.2.3\n```\n\n## 0.9.71\n\n## 0.9.70\n"],
+    ["a tilde fence", "## 0.9.71\n\n~~~\n## 0.9.70\n~~~\n\n## 0.9.70\n"],
+    ["an indented fence", "## 0.9.71\n\n ```\n## 0.9.70\n ```\n\n## 0.9.70\n"],
+    ["a longer fence holding a shorter one", "## 0.9.71\n\n````\n```\n## 0.9.70\n```\n````\n\n## 0.9.70\n"],
+    ["a tilde line inside a backtick fence", "## 0.9.71\n\n```\n~~~\n## 0.9.70\n~~~\n```\n\n## 0.9.70\n"],
+    ["a longer run closing a shorter fence", "```\n## 1.2.3\n````\n\n## 0.9.71\n\n## 0.9.70\n"],
+    ["a marker with an info string inside a fence", "```\n```md\n## 1.2.3\n```\n\n## 0.9.71\n\n## 0.9.70\n"],
   ])("a heading inside a code fence heads no entry: %s", (_, body) => {
     expect(() => assertChangesHeading(`# Changes\n\n${body}`, "0.9.71")).not.toThrow();
   });
@@ -190,18 +190,18 @@ describe("assertChangesHeading", () => {
     ["in the middle of a line", "Quote a heading in a ``` fence."],
     ["indented four spaces, which is a code block", "    ```"],
   ])("three backticks %s open no fence", (_, line) => {
-    expect(() => assertChangesHeading(`# Changes\n\n${line}\n\n## 0.9.71 - new\n\n## 0.9.70 - old\n`, "0.9.71")).not.toThrow();
+    expect(() => assertChangesHeading(`# Changes\n\n${line}\n\n## 0.9.71\n\n## 0.9.70\n`, "0.9.71")).not.toThrow();
   });
 
   test("a VERSION heading that sits only inside a code fence is no heading", () => {
-    expect(() => assertChangesHeading("# Changes\n\n```\n## 0.9.71 - new\n```\n\n## 0.9.70 - old\n", "0.9.71")).toThrow(
-      'no "## 0.9.71 - <title>" heading',
+    expect(() => assertChangesHeading("# Changes\n\n```\n## 0.9.71\n```\n\n## 0.9.70\n", "0.9.71")).toThrow(
+      'no "## 0.9.71" heading',
     );
   });
 
   test("a pre-release version heads its own entry", () => {
-    expect(() => assertChangesHeading("## 2.0.0-rc.1 - base switch\n\n## 1.0.14 - older\n", "2.0.0-rc.1")).not.toThrow();
-    expect(() => assertChangesHeading("## 2.0.0-rc.1 base switch\n\n## 1.0.14 - older\n", "2.0.0-rc.1")).toThrow('read "## <version> - <title>"');
+    expect(() => assertChangesHeading("## 2.0.0-rc.1\n\n## 1.0.14\n", "2.0.0-rc.1")).not.toThrow();
+    expect(() => assertChangesHeading("## 2.0.0-rc.1\n\n## 1.0.14 older\n", "2.0.0-rc.1")).toThrow('read "## <version>"');
   });
 });
 
@@ -475,9 +475,9 @@ describe("plan, changes, apply", () => {
   test("a pre-release VERSION stamps every manifest", () => {
     const root = repoCopy();
     writeFileSync(join(root, "VERSION"), "9.0.0-rc.2\n");
-    append(root, "CHANGES.md", "");
-    const changelog = readFileSync(join(root, "CHANGES.md"), "utf8");
-    writeFileSync(join(root, "CHANGES.md"), changelog.replace(/^## \S+ - /m, "## 9.0.0-rc.2 - next\n\n$&"));
+    append(root, "CHANGELOG.md", "");
+    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
+    writeFileSync(join(root, "CHANGELOG.md"), changelog.replace(/^## \d/m, "## 9.0.0-rc.2\n\n$&"));
     const { files } = plan(root);
     for (const manifest of [".claude-plugin/marketplace.json", "plugins/pstack/.claude-plugin/plugin.json", "plugins/pstack/.codex-plugin/plugin.json", "package.json"]) {
       expect(files[manifest]).toContain('"version": "9.0.0-rc.2"');
@@ -606,7 +606,7 @@ describe("plan, changes, apply", () => {
     const root = repoCopy();
     const hooks = "plugins/pstack/hooks/codex-hooks.json";
     const original = readFileSync(join(root, hooks), "utf8");
-    // A release with `matcher` for the hooks file: VERSION, the hooks file, its pin, and a CHANGES entry.
+    // A release with `matcher` for the hooks file: VERSION, the hooks file, its pin, and a CHANGELOG.md entry.
     const release = (version, matcher) => {
       const text = original.replace("startup|resume|clear|compact", matcher);
       writeFileSync(join(root, hooks), text);
@@ -614,7 +614,7 @@ describe("plan, changes, apply", () => {
       pins[hooks] = { sha256: hookDigest(text), changedIn: version };
       writeFileSync(join(root, "tools/frozen-hooks.json"), JSON.stringify(pins, null, 2) + "\n");
       writeFileSync(join(root, "VERSION"), `${version}\n`);
-      writeFileSync(join(root, "CHANGES.md"), `# CHANGES\n\n## ${version} - Next\n\nRerun the installer.\n\n` + readFileSync(join(root, "CHANGES.md"), "utf8").replace(/^# CHANGES\n\n/, ""));
+      writeFileSync(join(root, "CHANGELOG.md"), `# t3-pstack\n\n## ${version}\n\nRerun the installer.\n\n` + readFileSync(join(root, "CHANGELOG.md"), "utf8").replace(/^# t3-pstack\n\n/, ""));
     };
     writeFileSync(join(root, "VERSION"), "9.0.0-rc.2\n");
     git(root, "commit", "-qam", "9.0.0-rc.2");
@@ -651,7 +651,7 @@ describe("frozen hook entries", () => {
   const path = "plugins/pstack/hooks/codex-hooks.json";
   const hooks = '{"hooks":{"SessionStart":[{"matcher":"startup","hooks":[{"type":"command","command":"x"}]}]}}';
   const changed = hooks.replace("startup", "startup|resume");
-  const changelog = (body) => `# CHANGES\n\n## 2.1.0 - Next\n\n${body}\n\n## 2.0.0 - Before\n\nRerun the installer.\n`;
+  const changelog = (body) => `# t3-pstack\n\n## 2.1.0\n\n${body}\n\n## 2.0.0\n\nRerun the installer.\n`;
   const main = { version: "2.0.0", files: { [path]: hooks } };
   const faults = ({ pins, file = changed, version = "2.1.0", body = "Rerun the installer.", shipped = main }) =>
     frozenHookFaults({ pins, files: { [path]: file }, version, changelog: changelog(body), shipped });
@@ -666,11 +666,11 @@ describe("frozen hook entries", () => {
     expect(faults({ pins, body: "Nothing." })).toEqual([
       `${path} changed, which stops its hook in every Codex home until the installer reruns. ` +
         `Pin "sha256": "${hookDigest(changed)}" and "changedIn": "2.1.0" in tools/frozen-hooks.json, ` +
-        "and tell users to rerun the installer in CHANGES.md's 2.1.0 entry.",
+        "and tell users to rerun the installer in CHANGELOG.md's 2.1.0 entry.",
     ]);
     const repinned = { [path]: { sha256: hookDigest(changed), changedIn: "2.1.0" } };
     expect(faults({ pins: repinned, body: "Nothing." })).toEqual([
-      `${path} changes in 2.1.0, but CHANGES.md's 2.1.0 entry does not tell users to rerun the installer`,
+      `${path} changes in 2.1.0, but CHANGELOG.md's 2.1.0 entry does not tell users to rerun the installer`,
     ]);
     expect(faults({ pins: repinned })).toEqual([]);
   });

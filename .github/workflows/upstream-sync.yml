@@ -4,7 +4,8 @@ name: Upstream sync
 # thermos commit. tools/upstream-sync.mjs decides what happens:
 #   noop   nothing upstream to take
 #   merge  Markdown-only skill changes that sync, generate, and test clean are
-#          committed to main, tagged, and released, so installs auto-update
+#          committed to main with a patch changeset, and release.yml folds
+#          them into the version pull request a person merges to release
 #   hold   anything else (code, hooks, conflicts, a failing check) goes to one
 #          pull request on sync/upstream for a person to review
 #   failed tools/sync.mjs could not run; an issue says why
@@ -28,9 +29,10 @@ jobs:
     name: Sync from upstream
     runs-on: ubuntu-latest
     permissions:
-      contents: write # push the sync to main or sync/upstream, tag, and release
+      contents: write # push the sync to main or sync/upstream
       pull-requests: write # open or update the held sync pull request
       issues: write # open or comment on the failed sync issue
+      actions: write # start release.yml, since a push with this token starts no workflow
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -78,20 +80,17 @@ jobs:
           fi
           echo "decision=$DECISION" >> "$GITHUB_OUTPUT"
 
-      - name: Commit, tag, and release on main
+      - name: Commit to main and update the version pull request
         if: steps.decide.outputs.decision == 'merge'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.sync.outputs.version }}
           TARGET: ${{ steps.sync.outputs.target }}
         run: |
           git add -A
           git commit --quiet -m "chore(sync): sync upstream pstack to ${TARGET:0:7}"
-          git tag "v$VERSION"
           git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
-            push --atomic origin HEAD:main "refs/tags/v$VERSION"
-          bash tools/release-notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
-          gh release create "v$VERSION" --verify-tag --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+            push origin HEAD:main
+          gh workflow run release.yml --ref main
 
       - name: Open or update the review pull request
         if: steps.decide.outputs.decision == 'hold'
