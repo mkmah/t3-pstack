@@ -2,6 +2,8 @@
 
 t3-pstack is a port of [pstack](https://github.com/cursor/plugins/tree/main/pstack) (c) 2026 Lauren Tan (poteto) to T3 Code. Its tooling and parts of its port-only code come from [pstack-claude](https://github.com/michael-denyer/pstack-claude) (c) 2026 Michael Denyer, which t3-pstack forked through 1.0.14. The T3 modifications and additions are (c) 2026 Christian Bager Bach Houmann and are released under the same [MIT license](LICENSE). All upstream copyright notices and license terms are preserved.
 
+This repository, mkmah/t3-pstack, is a fork of [chhoumann/t3-pstack](https://github.com/chhoumann/t3-pstack) at 3.0.0 (`59047b7`). The fork's modifications and additions, such as `tools/upstream-sync.mjs` and `.github/workflows/upstream-sync.yml`, are (c) 2026 Manoj Kumar Maharana under the same [MIT license](LICENSE). Every earlier copyright notice and license term is preserved.
+
 ## Upstream sources
 
 | Component | Upstream | Copyright | License | License file |

@@ -1,5 +1,17 @@
 # CHANGES
 
+## 3.1.0 - Fork with a daily upstream sync
+
+This release forks [chhoumann/t3-pstack](https://github.com/chhoumann/t3-pstack) 3.0.0 as mkmah/t3-pstack and makes it sync itself with upstream pstack.
+
+**Daily sync.** `.github/workflows/upstream-sync.yml` runs `tools/upstream-sync.mjs` every day. The script moves each component to the newest cursor/plugins commit that touches it through `tools/sync.mjs`, bumps the patch version, writes the CHANGES.md entry, and restamps the upstream SHA in the notices. It ships a sync on its own only when every changed plugin file is Markdown outside `hooks/` with an unchanged mode and the generator and tests pass. Anything else becomes one pull request on `sync/upstream`, and a sync that cannot run becomes an issue. No upstream code runs in a job that can push.
+
+**Releases.** `.github/workflows/release.yml` tags and releases any VERSION on `main` that has no tag, such as after a merged sync pull request.
+
+**Install source.** The installer, manifests, README, and skill links name `mkmah/t3-pstack`. The installer trusts a `t3-pstack` marketplace only from this repository or `--source`, so an install from chhoumann/t3-pstack needs `npx -y github:mkmah/t3-pstack install` once to move over.
+
+Every license and notice from the earlier work is kept. The fork adds its own copyright line.
+
 ## 3.0.0 - Load pstack only on T3 launches
 
 **Upgrading from 2.11.1 to 3.0.0 requires one-time T3 setup on each machine.** Run `npx -y github:chhoumann/t3-pstack update`. The installer immediately retires verified global loaders and disables Codex’s plugin by default. A missing launch setting for an enabled instance with an available CLI produces `setup needed` and exit status 1. Disabled instances and missing CLIs get warnings with the lines to add before using them. New T3 chats will lack pstack wherever setup is incomplete. The installer never edits your T3 settings.

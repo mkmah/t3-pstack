@@ -9,7 +9,7 @@ import { basename, delimiter, dirname, extname, join, resolve } from "node:path"
 
 export const PLUGIN_ID = "t3-pstack@t3-pstack";
 export const MARKETPLACE = "t3-pstack";
-export const HOME_REPO = "chhoumann/t3-pstack";
+export const HOME_REPO = "mkmah/t3-pstack";
 
 // `~`, `~/` and `~\` expand as T3 expands them (provider-core
 // pathExpansion.ts). `~user` does not.
@@ -97,7 +97,7 @@ export const trustedOnly = (sources, trusted) => sources.length > 0 && sources.e
 
 // The marketplace check both doctors run. A marketplace named t3-pstack from
 // any source but the trusted ones is not installed from, nor its hook trusted.
-// One from chhoumann/t3-pstack, on a run whose --source names another, is
+// One from mkmah/t3-pstack, on a run whose --source names another, is
 // still installed from, and the check warns that the run did not switch it.
 export function marketplaceCheck(sources, { source, trusted }, remove) {
   const hint = installHint(source);

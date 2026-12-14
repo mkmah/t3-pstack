@@ -311,7 +311,7 @@ describe.skipIf(!enabled)("the installer, on a t3-pstack marketplace from anothe
     expect(status).toBe(1);
     expect(row(report, ".codex").steps).toEqual([]);
     expect(row(report, ".claude").steps).toEqual([]);
-    const foreign = `marketplace: ${counterfeit}, which is neither chhoumann/t3-pstack nor --source`;
+    const foreign = `marketplace: ${counterfeit}, which is neither mkmah/t3-pstack nor --source`;
     expect(failing(row(report, ".codex").checks)).toContain(foreign);
     expect(failing(row(report, ".claude").checks)).toContain(foreign);
     expect(row(report, ".codex-dev").steps).toContain(`trusted hook ${HOOK} (was untrusted)`);
@@ -327,7 +327,7 @@ describe.skipIf(!enabled)("the installer, on a t3-pstack marketplace from anothe
     expect(status).toBe(1);
     expect(report.homes.flatMap((h) => h.steps)).toEqual([]);
     expect(failing(row(report, ".codex-dev").checks)).toEqual([
-      `marketplace: ${repoRoot.replace(/\/$/, "")}, which is neither chhoumann/t3-pstack nor --source`,
+      `marketplace: ${repoRoot.replace(/\/$/, "")}, which is neither mkmah/t3-pstack nor --source`,
     ]);
     expect(snapshot()).toEqual(before);
   }, 300_000);
@@ -438,7 +438,7 @@ describe.skipIf(!enabled)("the installer, on Git marketplaces", () => {
       `installed: 0.0.1, expected ${version}`,
       `session-start hook trusted: ${HOOK} untrusted`,
     ]);
-    expect(pin(report, ".codex-unpinned").fix).toBe("rerun `npx -y github:chhoumann/t3-pstack install`");
+    expect(pin(report, ".codex-unpinned").fix).toBe("rerun `npx -y github:mkmah/t3-pstack install`");
   }, 300_000);
 
   test("install pins every Codex home to the release tag, and the hook routes", async () => {

@@ -1,0 +1,44 @@
+name: Release
+
+# Tags and releases VERSION when main carries a version that has no tag yet,
+# such as after a person merges a held upstream sync. The daily sync tags its
+# own merges, since a push made with the job's token starts no workflow. Tags
+# are lightweight, which the installer's Codex marketplace pin needs (see
+# CONTRIBUTING.md, Releasing).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Tag and release VERSION
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tag and release when VERSION is new
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat VERSION)
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version already tagged"
+            exit 0
+          fi
+          git tag "v$version"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+            push origin "refs/tags/v$version"
+          bash tools/release-notes.sh "$version" > "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --verify-tag --title "v$version" --notes-file "$RUNNER_TEMP/notes.md"

@@ -1,13 +1,13 @@
 {
   "name": "t3-pstack",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "pstack for T3 Code: Lauren Tan's pstack with its Cursor mechanics rewritten in place for T3, so subagents, panels, schedules, and PR watches dispatch through T3's orchestration and panels mix Claude, Gemini, GPT, and Grok.",
   "author": {
-    "name": "Christian Bager Bach Houmann",
-    "url": "https://github.com/chhoumann"
+    "name": "Manoj Kumar Maharana",
+    "url": "https://github.com/mkmah"
   },
-  "homepage": "https://github.com/chhoumann/t3-pstack",
-  "repository": "https://github.com/chhoumann/t3-pstack",
+  "homepage": "https://github.com/mkmah/t3-pstack",
+  "repository": "https://github.com/mkmah/t3-pstack",
   "license": "MIT",
   "keywords": [
     "t3-code",
