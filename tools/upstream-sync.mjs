@@ -33,10 +33,6 @@ const flag = (name) => {
 };
 const clone = flag("--clone");
 const reportPath = flag("--report");
-if (!clone) {
-  console.error("usage: bun tools/upstream-sync.mjs --clone <upstream clone> [--report <file>]");
-  process.exit(2);
-}
 
 const git = (...a) => execFileSync("git", a, { encoding: "utf8" }).trim();
 const up = (...a) => git("-C", clone, ...a);
@@ -79,6 +75,10 @@ function restore() {
 }
 
 function main() {
+  if (!clone) {
+    console.error("usage: bun tools/upstream-sync.mjs --clone <upstream clone> [--report <file>]");
+    process.exit(2);
+  }
   if (git("status", "--porcelain")) throw new Error("the working tree must be clean before a sync");
 
   const upstream = JSON.parse(read("tools/upstream.json"));

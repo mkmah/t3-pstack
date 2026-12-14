@@ -28,9 +28,9 @@ jobs:
     name: Sync from upstream
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
-      issues: write
+      contents: write # push the sync to main or sync/upstream, tag, and release
+      pull-requests: write # open or update the held sync pull request
+      issues: write # open or comment on the failed sync issue
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
