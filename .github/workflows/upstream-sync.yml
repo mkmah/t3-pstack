@@ -1,0 +1,127 @@
+name: Upstream sync
+
+# Daily: move the port to cursor/plugins' newest pstack, cursor-team-kit, and
+# thermos commit. tools/upstream-sync.mjs decides what happens:
+#   noop   nothing upstream to take
+#   merge  Markdown-only skill changes that sync, generate, and test clean are
+#          committed to main with a patch changeset, and release.yml folds
+#          them into the version pull request a person merges to release
+#   hold   anything else (code, hooks, conflicts, a failing check) goes to one
+#          pull request on sync/upstream for a person to review
+#   failed tools/sync.mjs could not run; an issue says why
+# Every run starts from main, so a rerun or a run after a crash converges on
+# the same branch, pull request, or issue.
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync from upstream
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the sync to main or sync/upstream
+      pull-requests: write # open or update the held sync pull request
+      issues: write # open or comment on the failed sync issue
+      actions: write # start release.yml, since a push with this token starts no workflow
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Clone upstream
+        run: git clone --quiet "$(jq -r .remote tools/upstream.json)" "$RUNNER_TEMP/upstream"
+
+      - name: Sync
+        id: sync
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bun tools/upstream-sync.mjs --clone "$RUNNER_TEMP/upstream" --report "$RUNNER_TEMP/report.md"
+
+      # Runs only on a merge decision, which means upstream changed no code, so
+      # nothing upstream wrote executes in a job that can push. A held pull
+      # request gets CI when a person closes and reopens it, since GitHub runs
+      # no workflow for a pull request the job's own token opens.
+      - name: Check generated files and tests
+        id: checks
+        if: steps.sync.outputs.decision == 'merge'
+        continue-on-error: true
+        run: |
+          bun tools/generate.mjs --check
+          GIT_CONFIG_GLOBAL=/dev/null bun test tests/ --timeout 30000
+
+      - name: Decide
+        id: decide
+        if: steps.sync.outputs.decision != 'noop'
+        env:
+          DECISION: ${{ steps.sync.outputs.decision }}
+          CHECKS: ${{ steps.checks.outcome }}
+        run: |
+          if [ "$DECISION" = merge ] && [ "$CHECKS" != success ]; then
+            DECISION=hold
+            printf '\n## Checks\n\nThe generator check or the tests failed. See the workflow run.\n' >> "$RUNNER_TEMP/report.md"
+          fi
+          echo "decision=$DECISION" >> "$GITHUB_OUTPUT"
+
+      - name: Commit to main and update the version pull request
+        if: steps.decide.outputs.decision == 'merge'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ steps.sync.outputs.target }}
+        run: |
+          git add -A
+          git commit --quiet -m "chore(sync): sync upstream pstack to ${TARGET:0:7}"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+            push origin HEAD:main
+          gh workflow run release.yml --ref main
+
+      - name: Open or update the review pull request
+        if: steps.decide.outputs.decision == 'hold'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ steps.sync.outputs.target }}
+        run: |
+          git checkout -B sync/upstream
+          git add -A
+          git commit --quiet -m "chore(sync): sync upstream pstack to ${TARGET:0:7}"
+          git -c http.https://github.com/.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+            push --force origin sync/upstream
+          title="chore(sync): sync upstream pstack to ${TARGET:0:7}"
+          number=$(gh pr list --head sync/upstream --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr edit "$number" --title "$title" --body-file "$RUNNER_TEMP/report.md"
+          else
+            gh pr create --base main --head sync/upstream --title "$title" --body-file "$RUNNER_TEMP/report.md"
+          fi
+
+      - name: Open or update the failure issue
+        if: steps.decide.outputs.decision == 'failed'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Upstream sync failed"
+          printf '\nRun: %s\n' "$RUN_URL" >> "$RUNNER_TEMP/report.md"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file "$RUNNER_TEMP/report.md"
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/report.md"
+          fi

@@ -31,7 +31,7 @@ Install `t3-pstack` on the machine that runs your agents. You need [T3 Code](htt
 Upgrading from 2.x removes older global installs right away; read the [upgrade guide](docs/SETUP.md#upgrading) first.
 
 ```shell
-npx -y github:chhoumann/t3-pstack install
+npx -y github:mkmah/t3-pstack install
 ```
 
 Run this from your home folder so a project's npm config does not interfere. Without a tag, `npx` fetches `main`. The installer copies the files into `~/.local/share/t3-pstack` and prints the settings to add in T3 Code.
@@ -51,7 +51,7 @@ The installer never edits T3 Code, so the first run prints `setup needed` and ex
 Run `update` next so Kiro installs into its folder and your settings are checked:
 
 ```shell
-npx -y github:chhoumann/t3-pstack update
+npx -y github:mkmah/t3-pstack update
 ```
 
 ### Check the install
@@ -59,11 +59,11 @@ npx -y github:chhoumann/t3-pstack update
 Run `doctor` or `status` from a normal terminal in your home folder to inspect your setup:
 
 ```shell
-npx -y github:chhoumann/t3-pstack doctor
+npx -y github:mkmah/t3-pstack doctor
 ```
 
 ```shell
-npx -y github:chhoumann/t3-pstack status
+npx -y github:mkmah/t3-pstack status
 ```
 
 `doctor` shows every home, setting, and warning it checked. `status` prints one summary line when clean, or full details when warnings or failures remain. See [Troubleshooting](docs/SETUP.md#troubleshooting) for what each phrase means.
@@ -115,13 +115,13 @@ Open a fresh thread after editing the sheet, then try the [review prompt](#try-a
 `disable` turns `t3-pstack` off so agents started by T3 Code stop loading it:
 
 ```shell
-npx -y github:chhoumann/t3-pstack disable
+npx -y github:mkmah/t3-pstack disable
 ```
 
 `enable` turns it back on and reinstalls the plugin (this may need network access):
 
 ```shell
-npx -y github:chhoumann/t3-pstack enable
+npx -y github:mkmah/t3-pstack enable
 ```
 
 Your T3 Code settings and thread histories stay intact. Restart provider servers and open fresh threads.
@@ -130,15 +130,17 @@ To stop automatic routing while keeping skills callable, add `session hook: off`
 
 ## Updates
 
+This fork syncs itself. Every day at 05:23 UTC, [`upstream-sync.yml`](.github/workflows/upstream-sync.yml) runs [`tools/upstream-sync.mjs`](tools/upstream-sync.mjs) against [cursor/plugins](https://github.com/cursor/plugins). When upstream changed only skill Markdown and the sync, generator, and tests pass, it commits to `main` with a patch changeset. Releases go through [Changesets](https://github.com/changesets/changesets): [`release.yml`](.github/workflows/release.yml) keeps one "chore(release): version packages" pull request open, and merging it tags `v<version>` and publishes the GitHub release. Run [`update`](#set-up-t3-code) to take each release onto your machine. When upstream changed code, hooks, or file modes, or a rewrite rule conflicts, it opens one pull request on `sync/upstream` for review instead, and when the sync cannot run it opens an issue. Close and reopen that pull request to run CI on it. Merging it adds its changeset to the version pull request.
+
 Run [`update`](#set-up-t3-code) after a release or when you add a provider CLI. It updates your local plugin files and refreshes Codex's hook approval, which Codex resets on file changes. If `t3-pstack` is off, `update` leaves it off.
 
 To check one release instead of `main`, pin its tag:
 
 ```shell
-npx -y github:chhoumann/t3-pstack#v3.0.0 doctor
+npx -y github:mkmah/t3-pstack#v1.0.0 doctor
 ```
 
-Release notes live in [CHANGES.md](CHANGES.md). For custom paths and forks, see [Custom locations](docs/SETUP.md#custom-locations).
+Release notes live in [CHANGELOG.md](CHANGELOG.md), and the history before the fork in [chhoumann/t3-pstack's CHANGES.md](https://github.com/chhoumann/t3-pstack/blob/main/CHANGES.md). For custom paths and forks, see [Custom locations](docs/SETUP.md#custom-locations).
 
 ## Coexistence
 
@@ -154,7 +156,9 @@ Bug reports, doc fixes, and T3 improvements are welcome; see [CONTRIBUTING.md](C
 
 The plugin carries 68 skill directories, 24 of them `principle-*` leaves (short engineering rules skills cite), and 4 agents (bundled personas, separate from your T3 CLIs and models). This port is synced against upstream `aa9d1df`.
 
-`t3-pstack` is [MIT-licensed](LICENSE), with T3 additions © 2026 Christian Bager Bach Houmann. It builds on:
+`t3-pstack` is [MIT-licensed](LICENSE), with T3 additions © 2026 Christian Bager Bach Houmann and fork additions © 2026 Manoj Kumar Maharana. It is a fork of [chhoumann/t3-pstack](https://github.com/chhoumann/t3-pstack) that a daily workflow keeps in sync with upstream pstack (see [Updates](#updates)). It builds on:
+
+- Christian Bager Bach Houmann's [t3-pstack](https://github.com/chhoumann/t3-pstack), MIT, © 2026 Christian Bager Bach Houmann.
 
 - Lauren Tan's (poteto's) [pstack](https://github.com/cursor/plugins/tree/main/pstack), MIT, © 2026 Lauren Tan.
 - [pstack-claude](https://github.com/michael-denyer/pstack-claude), MIT, © 2026 Michael Denyer.

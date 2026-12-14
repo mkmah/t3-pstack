@@ -1,0 +1,48 @@
+name: Release
+
+# Changesets. On each push to main with pending .changeset/*.md files, this
+# opens or updates one "chore(release): version packages" pull request that
+# deletes them, bumps package.json, VERSION, and the manifests, and writes
+# CHANGELOG.md. Merging that pull request leaves no pending changeset, so the
+# next run tags v<version> through the GitHub API, a lightweight tag as the
+# installer's Codex marketplace pin needs, and publishes the GitHub release.
+# Nothing goes to npm: the package is private.
+#
+# GitHub starts no workflow for the version pull request this job's token
+# opens, so close and reopen it to run CI before merging.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Version pull request or release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the version branch, create the tag and the release
+      pull-requests: write # open or update the version pull request
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.4.4"
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+        with:
+          version-script: bun run version-packages
+          publish-script: bun run release
+          pr-title: "chore(release): version packages"
+          commit-message: "chore(release): version packages"

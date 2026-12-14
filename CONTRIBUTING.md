@@ -35,7 +35,7 @@ A rule matches a literal `pattern` or a `regex`, optionally only in files whose 
 
 `--dry-run` reports without writing. At the pinned SHA it prints the ownership map: each fork with its changed lines, and the port-only files. CI runs it for every component, so a hand edit to a derived file or an undeclared fork fails the pull request. `--bootstrap` regenerates a component from upstream at a SHA without a merge, keeping each declared fork, which is how 2.0 rebuilt the tree and how a damaged tree recovers. `--clone` reads upstream from a local clone.
 
-After a sync, write the `CHANGES.md` entry from the printed report, then run the generator and the tests.
+After a sync, add a changeset with `bunx changeset` that summarizes the printed report, then run the generator and the tests. The daily sync in `tools/upstream-sync.mjs` does this on its own.
 
 ## Before you open a PR
 
@@ -87,8 +87,8 @@ uvx zizmor@1.29.0 --persona pedantic --min-severity low --collect all -- .
 - **A substitution that no longer matches upstream.** Update it to upstream's current sentence or delete it.
 - **`disable-model-invocation` on `poteto-mode`.** The session-start hook invokes it by name, and the flag makes the Skill tool refuse that.
 - **A root `plugins/pstack/plugin.json`.** Codex reads a plugin with upstream's Agent Plugins manifest as an Agent Plugin and truncates each injected SKILL.md to 8,000 bytes, which cuts `poteto-mode` off mid-file. `tools/upstream.json` excludes the file.
-- **A changed hooks file.** Codex trusts a plugin hook by a hash of its entry, and a Git marketplace delivers a new entry at the next app-server start, so any change to `hooks/hooks.json` or `hooks/codex-hooks.json` stops routing in every Codex home until the installer reruns. `tools/frozen-hooks.json` pins both. Change `session-start.sh` or the routing text instead. When an entry must change, pin its new digest with `changedIn` set to the release, and tell users to rerun the installer in that release's `CHANGES.md` entry. The check fetches `origin/main`, which the marketplaces deliver, and compares each hooks file with it, so a file that differs from main's needs a `VERSION` newer than main's and a `changedIn` that names it, and the installer trusts only the entry its own release pins. The fetch means the check needs the network.
-- **Stale generated output, or a missing `CHANGES.md` heading for `VERSION`.**
+- **A changed hooks file.** Codex trusts a plugin hook by a hash of its entry, and a Git marketplace delivers a new entry at the next app-server start, so any change to `hooks/hooks.json` or `hooks/codex-hooks.json` stops routing in every Codex home until the installer reruns. `tools/frozen-hooks.json` pins both. Change `session-start.sh` or the routing text instead. When an entry must change, pin its new digest with `changedIn` set to the release, and tell users to rerun the installer in that release's changeset. The check fetches `origin/main`, which the marketplaces deliver, and compares each hooks file with it, so a file that differs from main's needs a `VERSION` newer than main's and a `changedIn` that names it, and the installer trusts only the entry its own release pins. The fetch means the check needs the network.
+- **Stale generated output, or a missing `CHANGELOG.md` heading for `VERSION`.**
 - **An unresolved sync conflict marker** anywhere under `plugins/pstack`.
 - **A missing or escaping local Markdown link.**
 - **A shell script that fails shellcheck**, **an action pinned to a tag**, **a workflow that fails `actionlint`**, **a Markdown correctness error**, or **a broken relative link** in any Markdown file.
@@ -99,11 +99,13 @@ Dependabot keeps the pinned action SHAs current. The vendored scripts' one runti
 
 ## Releasing
 
-For the 3.0.0 stack, ship the installer changes together. Intermediate commits lack complete provider support. The Git marketplace needs the matching release tag for fresh installs.
+Releases go through [Changesets](https://github.com/changesets/changesets). A pull request that changes what users get adds a changeset with `bunx changeset`: one file under `.changeset/` that names the bump and the line the changelog gets. On each push to `main`, `.github/workflows/release.yml` opens or updates the "chore(release): version packages" pull request. It runs `bun run version-packages`, which deletes the pending changesets, bumps `package.json`, writes `CHANGELOG.md`, copies the version into `VERSION`, and regenerates the manifests. GitHub runs no CI on a pull request the workflow's token opens, so close and reopen it before you merge. Merging it releases: the next run tags `v<version>` through the GitHub API and publishes the GitHub release from the changelog entry.
 
-Users run `update` after each release. The installer uses the version number to update private copies and pin the Codex marketplace. The bump is three steps: edit the root `VERSION` file, add a `CHANGES.md` entry under a `## <version> - <title>` heading, and run `bun tools/generate.mjs` to stamp the manifests. Forgetting any of the three fails CI.
+Users run `update` after each release. The installer uses the version number to update private copies and pin the Codex marketplace to the tag. The tag must be lightweight, because Codex compares the hash that `git ls-remote` reports for the tag with the commit it installed, and for an annotated tag they never match. The Changesets action creates its tags through the API, which makes lightweight ones.
 
-Versions follow semantic versioning, and each sync of Lauren's pstack is its own release. A patch release (2.0.1) carries fixes and reworded text, whether Lauren's or the port's. A minor release (2.1.0) adds a skill, a capability, or a harness. A major release (3.0.0) is for a change the user must act on, such as rerunning the installer or editing the model sheet. When a release spans more than one kind, the largest wins. The `CHANGES.md` entry of a sync names the pstack version it moves to. Each release gets a `v<version>` tag and a GitHub release whose notes are its `CHANGES.md` entry. Make the tag a lightweight one, as `git tag v<version>` makes without `-a`, `-s`, or `tag.gpgSign`, and push it as soon as the release merges. The installer pins each Codex home's marketplace to it, and until it exists, `update` leaves each Codex home on the ref it had. Codex compares the hash that `git ls-remote` reports for the tag with the commit it installed, and for an annotated tag they never match, so every Codex start would clone the marketplace and reinstall the plugin again.
+Versions follow semantic versioning. A patch carries fixes and reworded text, whether Lauren's or the port's, and the daily sync always writes a patch. A minor adds a skill, a capability, or a harness. A major is for a change the user must act on, such as rerunning the installer or editing the model sheet. When a release spans more than one kind, the largest wins.
+
+A change to a frozen hooks file needs its release in the same pull request, because the generator checks the hooks pin against `VERSION`. Run `bun run version-packages` on that branch after adding the changeset, pin the new digest with `changedIn` set to the new version, and say "rerun the installer" in the changeset.
 
 ## Commit and PR style
 

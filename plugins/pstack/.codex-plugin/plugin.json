@@ -1,13 +1,13 @@
 {
   "name": "t3-pstack",
-  "version": "3.0.0",
+  "version": "1.0.0",
   "description": "pstack for T3 Code on a Codex host: Lauren Tan's pstack with its Cursor mechanics rewritten in place for T3, so subagents, panels, schedules, and PR watches dispatch through T3's orchestration.",
   "author": {
-    "name": "Christian Bager Bach Houmann",
-    "url": "https://github.com/chhoumann"
+    "name": "Manoj Kumar Maharana",
+    "url": "https://github.com/mkmah"
   },
-  "homepage": "https://github.com/chhoumann/t3-pstack",
-  "repository": "https://github.com/chhoumann/t3-pstack",
+  "homepage": "https://github.com/mkmah/t3-pstack",
+  "repository": "https://github.com/mkmah/t3-pstack",
   "license": "MIT",
   "keywords": [
     "t3-code",
@@ -31,7 +31,7 @@
     "displayName": "t3-pstack",
     "shortDescription": "Rigorous, parallelizable agent workflows: go deep first, write less, verify everything",
     "longDescription": "pstack for T3 Code: poteto-mode's principles, parallel design exploration (arena), adversarial multi-model review (interrogate), and verified delivery, with every panel and fan-out dispatched through T3 so it mixes Claude, Gemini, GPT, and Grok.",
-    "developerName": "Christian Bager Bach Houmann (a port of Lauren Tan's pstack)",
+    "developerName": "Manoj Kumar Maharana (a fork of chhoumann/t3-pstack, a port of Lauren Tan's pstack)",
     "category": "Developer Tools",
     "capabilities": [
       "Interactive",
@@ -42,7 +42,7 @@
       "Work on this in poteto-mode.",
       "Interrogate this diff with multiple models."
     ],
-    "websiteURL": "https://github.com/chhoumann/t3-pstack",
+    "websiteURL": "https://github.com/mkmah/t3-pstack",
     "brandColor": "#7C3AED",
     "composerIcon": "./assets/pstack-icon.png",
     "logo": "./assets/pstack-icon.png"

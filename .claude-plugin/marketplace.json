@@ -1,8 +1,8 @@
 {
   "name": "t3-pstack",
   "owner": {
-    "name": "Christian Bager Bach Houmann",
-    "url": "https://github.com/chhoumann"
+    "name": "Manoj Kumar Maharana",
+    "url": "https://github.com/mkmah"
   },
   "description": "pstack for T3 Code: Lauren Tan's pstack rewritten in place for T3, with every subagent, panel, schedule, and PR watch dispatched through T3's orchestration so panels mix Claude, Gemini, GPT, and Grok.",
   "plugins": [
@@ -10,7 +10,7 @@
       "name": "t3-pstack",
       "source": "./plugins/pstack",
       "description": "pstack for T3 Code: rigorous agent workflows whose panels and fan-outs run across model families through T3. Original pstack by Lauren Tan (poteto).",
-      "version": "3.0.0"
+      "version": "1.0.0"
     }
   ]
 }

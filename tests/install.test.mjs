@@ -39,7 +39,7 @@ import { t3Env } from "./session-hook-hosts.mjs";
 
 const repoRoot = fileURLToPath(new URL("..", import.meta.url));
 const { roles, tiers, retired } = JSON.parse(readFileSync(join(repoRoot, "plugins/pstack/models.json"), "utf8"));
-const FIX = "rerun `npx -y github:chhoumann/t3-pstack install`";
+const FIX = "rerun `npx -y github:mkmah/t3-pstack install`";
 
 const scratch = [];
 function tmp() {
@@ -59,7 +59,7 @@ const mode = (path) => statSync(path).mode & 0o777;
 // The plugin's own skills, and a doctor context that trusts the GitHub repo.
 const SKILL = (name) => readFileSync(join(repoRoot, "plugins/pstack/skills", name, "SKILL.md"), "utf8");
 const skills = new Map(["how", "why"].map((name) => [name, SKILL(name)]));
-const github = parseSource("chhoumann/t3-pstack", "/home/u");
+const github = parseSource("mkmah/t3-pstack", "/home/u");
 const context = { source: github, trusted: new Set([github.key]), version: "2.0.0-rc.3", skills };
 
 // A `claude` that records each call and changes nothing.
@@ -268,7 +268,7 @@ describe("Claude Code migration", () => {
     writeJson(join(dir, "plugins/installed_plugins.json"), { plugins: { [id]: [project] } });
     writeJson(join(dir, "settings.local.json"), { enabledPlugins: { [id]: true } });
     writeJson(join(dir, "plugins/known_marketplaces.json"), {
-      "t3-pstack": { source: { source: "github", repo: "chhoumann/t3-pstack" }, installLocation: repoRoot },
+      "t3-pstack": { source: { source: "github", repo: "mkmah/t3-pstack" }, installLocation: repoRoot },
     });
     const cli = fakeClaude();
     const checks = retireClaude({ dir, bin: cli.bin }, context, true);
@@ -320,8 +320,8 @@ describe("--source", () => {
 
   test("reads owner/repo as GitHub even where that relative directory exists, and a URL to the same repository as the same source", () => {
     const cwd = tmp();
-    mkdirSync(join(cwd, "chhoumann/t3-pstack"), { recursive: true });
-    const r = spawnSync(process.execPath, [join(repoRoot, "tools/install.mjs"), "doctor", "--source", "chhoumann/t3-pstack", "--json"], {
+    mkdirSync(join(cwd, "mkmah/t3-pstack"), { recursive: true });
+    const r = spawnSync(process.execPath, [join(repoRoot, "tools/install.mjs"), "doctor", "--source", "mkmah/t3-pstack", "--json"], {
       cwd,
       env: { HOME: tmp(), PATH: tmp() },
       encoding: "utf8",
@@ -329,10 +329,10 @@ describe("--source", () => {
     expect({ status: r.status, stderr: r.stderr, source: JSON.parse(r.stdout).source }).toEqual({
       status: 1,
       stderr: "",
-      source: "chhoumann/t3-pstack",
+      source: "mkmah/t3-pstack",
     });
-    expect(parseSource("git@github.com:ChHoumann/t3-pstack.git", "/home/u").key).toBe(github.key);
-    expect(parseSource("https://github.com/chhoumann/t3-pstack", "/home/u").key).toBe(github.key);
+    expect(parseSource("git@github.com:MkMah/t3-pstack.git", "/home/u").key).toBe(github.key);
+    expect(parseSource("https://github.com/mkmah/t3-pstack", "/home/u").key).toBe(github.key);
     expect(() => parseSource("./missing", cwd)).toThrow("--source ./missing: not owner/repo, a Git URL, or an existing directory");
   });
 
@@ -347,7 +347,7 @@ describe("--source", () => {
     };
     expect(doctor("someone/t3-pstack")).toBe("rerun `npx -y github:someone/t3-pstack install --source someone/t3-pstack`");
     const local = resolve(repoRoot);
-    expect(doctor(local)).toBe(`rerun \`npx -y github:chhoumann/t3-pstack install --source ${local}\``);
+    expect(doctor(local)).toBe(`rerun \`npx -y github:mkmah/t3-pstack install --source ${local}\``);
 
   });
 });
@@ -373,7 +373,7 @@ describe("codex app-server output that is not JSON-RPC", () => {
 
 describe("doctor's check of a Codex marketplace's pin", () => {
   test("passes on this release's tag, and on a local directory, which has no tag", () => {
-    const git = { source_type: "git", source: "https://github.com/chhoumann/t3-pstack.git" };
+    const git = { source_type: "git", source: "https://github.com/mkmah/t3-pstack.git" };
     const pin = (marketplace) => pinCheck(marketplace, "v2.2.5", FIX);
     expect(pin({ ...git, ref: "v2.2.5" })).toEqual({ name: "marketplace pin", ok: true, detail: "v2.2.5" });
     expect(pin({ source_type: "local", source: "/src/t3-pstack" })).toEqual({
@@ -891,7 +891,7 @@ function kiroInstaller(user, providerInstances, env = {}) {
     return { status: r.status, report: JSON.parse(r.stdout) };
   };
 }
-const localHint = `rerun \`npx -y github:chhoumann/t3-pstack install --source ${resolve(repoRoot)}\``;
+const localHint = `rerun \`npx -y github:mkmah/t3-pstack install --source ${resolve(repoRoot)}\``;
 
 describe("Kiro", () => {
   test("read-only checks on a shared legacy install recommend one update", () => {
@@ -1263,7 +1263,7 @@ describe("npxOrigin", () => {
   test("names the GitHub repository npx fetched, with or without a ref", () => {
     expect(npxOrigin(npxCache("github:p4cs-974/t3-pstack"))).toBe("p4cs-974/t3-pstack");
     expect(npxOrigin(npxCache("github:p4cs-974/t3-pstack#v2.5.0"))).toBe("p4cs-974/t3-pstack");
-    expect(npxOrigin(npxCache("chhoumann/t3-pstack"))).toBe("chhoumann/t3-pstack");
+    expect(npxOrigin(npxCache("mkmah/t3-pstack"))).toBe("mkmah/t3-pstack");
   });
 
   test("names nothing for a checkout, a registry spec, or a cache without a record", () => {
@@ -1300,7 +1300,7 @@ describe("npxOrigin", () => {
     });
     const root = npxCache("github:someone/t3-pstack");
     for (const path of ["tools", "plugins"]) cpSync(join(repoRoot, path), join(root, path), { recursive: true });
-    const r = spawnSync(join(bin, "node"), [join(root, "tools/install.mjs"), "update", "--source", "chhoumann/t3-pstack", "--json"], {
+    const r = spawnSync(join(bin, "node"), [join(root, "tools/install.mjs"), "update", "--source", "mkmah/t3-pstack", "--json"], {
       cwd: user,
       env: { PATH: `${bin}:/usr/bin:/bin`, HOME: user },
       encoding: "utf8",
@@ -1310,7 +1310,7 @@ describe("npxOrigin", () => {
     expect(JSON.parse(r.stdout).homes.find((h) => h.harness === "claude").checks[0]).toMatchObject({
       name: "marketplace",
       ok: false,
-      detail: "someone/t3-pstack, which is neither chhoumann/t3-pstack nor --source",
+      detail: "someone/t3-pstack, which is neither mkmah/t3-pstack nor --source",
     });
   });
 });

@@ -21,7 +21,7 @@ Keep these variables inside T3 Code. Putting them in your shell or project files
 After saving, run `update` from your home folder so Kiro populates its folder and the installer checks every instance:
 
 ```shell
-npx -y github:chhoumann/t3-pstack update
+npx -y github:mkmah/t3-pstack update
 ```
 
 Run `doctor`, restart provider servers, and open a fresh T3 Code thread.
@@ -30,9 +30,9 @@ Run `doctor`, restart provider servers, and open a fresh T3 Code thread.
 
 Upgrading from 2.x to 3.0.0 switches `t3-pstack` from global installs to T3-only launches:
 
-1. Run `npx -y github:chhoumann/t3-pstack update` from your home folder. Older global loaders are removed immediately and Codex standalone discovery turns off, so new T3 threads will not load `t3-pstack` until step 2 is done.
+1. Run `npx -y github:mkmah/t3-pstack update` from your home folder. Older global loaders are removed immediately and Codex standalone discovery turns off, so new T3 threads will not load `t3-pstack` until step 2 is done.
 2. Paste the printed settings into each T3 provider instance you use (see [Provider settings](#provider-settings)), with Sensitive off only for non-secret paths.
-3. Run `npx -y github:chhoumann/t3-pstack update`, then verify with `npx -y github:chhoumann/t3-pstack doctor`.
+3. Run `npx -y github:mkmah/t3-pstack update`, then verify with `npx -y github:mkmah/t3-pstack doctor`.
 4. Restart provider servers and open fresh threads. Existing histories stay intact.
 
 What changes per provider:
@@ -118,19 +118,19 @@ Common issues:
 
 - **Shell leak (`CLAUDE_CODE_PLUGIN_DIRS` or `OPENCODE_CONFIG` includes the T3 plugin):** Remove it from your shell and keep it only in T3 Code's provider Environment.
 - **Managed Codex (`is managed by T3 and ignores launch arguments`):** Switch that instance to an existing Codex install.
-- **Codex hook untrusted or modified:** Run `npx -y github:chhoumann/t3-pstack update` to re-verify the plugin and approve the hook.
+- **Codex hook untrusted or modified:** Run `npx -y github:mkmah/t3-pstack update` to re-verify the plugin and approve the hook.
 - **OpenCode external `serverUrl` or existing overlay:** Clear `serverUrl` for a dedicated server, or see [OpenCode current setup](OPENCODE.md#current-setup).
 - **npm `.gitignore` packaging warning during `install`:** When fetching from GitHub, npm can warn that it used `.gitignore` to decide which files to package. That warning comes from npm and is harmless.
 
 GitHub PR workflows (`babysit` / `watch-pr`, `shipping`) optionally use `gh` and [Bun](https://bun.sh/). Neither is needed to install `t3-pstack` or run local reviews.
 
-To roll back to 2.11.1, follow the [3.0.0 release notes](../CHANGES.md#300---load-pstack-only-on-t3-launches): run `disable`, remove the T3 launch settings above, and run the pinned 2.11.1 install command there. Rolling back restores global installs outside T3 Code:
+To roll back to 2.11.1, follow the [3.0.0 release notes](https://github.com/chhoumann/t3-pstack/blob/main/CHANGES.md#300---load-pstack-only-on-t3-launches): run `disable`, remove the T3 launch settings above, and run the pinned 2.11.1 install command there. Rolling back restores global installs outside T3 Code:
 
 - Delete the empty off marker (`rm ~/.local/share/t3-pstack/off`, or `Remove-Item ~/.local/share/t3-pstack/off` in PowerShell), or a later `update` removes the global install and leaves `t3-pstack` off.
 - Pin `#v2.11.1` on every installer command while staying on 2.11.1.
 - Claude Code may still fetch the latest marketplace version and report a version mismatch.
 
-When returning to 3.0.0, run `npx -y github:chhoumann/t3-pstack update` and repeat [Provider settings](#provider-settings).
+When returning to 3.0.0, run `npx -y github:mkmah/t3-pstack update` and repeat [Provider settings](#provider-settings).
 
 <!-- README artwork
 Edit docs/readme/hero-light.svg, docs/readme/hero-dark.svg, docs/readme/review-light.svg and docs/readme/review-dark.svg directly. All four SVGs use transparent backgrounds and load via <picture> media queries with light fallback.

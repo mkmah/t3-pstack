@@ -2,6 +2,8 @@
 
 t3-pstack is a port of [pstack](https://github.com/cursor/plugins/tree/main/pstack) (c) 2026 Lauren Tan (poteto) to T3 Code. Its tooling and parts of its port-only code come from [pstack-claude](https://github.com/michael-denyer/pstack-claude) (c) 2026 Michael Denyer, which t3-pstack forked through 1.0.14. The T3 modifications and additions are (c) 2026 Christian Bager Bach Houmann and are released under the same [MIT license](LICENSE). All upstream copyright notices and license terms are preserved.
 
+This repository, mkmah/t3-pstack, is a fork of [chhoumann/t3-pstack](https://github.com/chhoumann/t3-pstack) at 3.0.0 (`59047b7`). The fork's modifications and additions, such as `tools/upstream-sync.mjs` and `.github/workflows/upstream-sync.yml`, are (c) 2026 Manoj Kumar Maharana under the same [MIT license](LICENSE). Every earlier copyright notice and license term is preserved.
+
 ## Upstream sources
 
 | Component | Upstream | Copyright | License | License file |
@@ -16,7 +18,7 @@ t3-pstack is a port of [pstack](https://github.com/cursor/plugins/tree/main/psta
 
 ## What changed in the port
 
-[CHANGES.md](CHANGES.md) records each release's changes. [`tools/substitutions.json`](tools/substitutions.json) lists every rewrite of upstream text with the reason for each, and [`tools/forks.json`](tools/forks.json) names each upstream file the port keeps in its own form and why.
+[CHANGELOG.md](CHANGELOG.md) records each release's changes since the fork, and [chhoumann/t3-pstack's CHANGES.md](https://github.com/chhoumann/t3-pstack/blob/main/CHANGES.md) the history before it. [`tools/substitutions.json`](tools/substitutions.json) lists every rewrite of upstream text with the reason for each, and [`tools/forks.json`](tools/forks.json) names each upstream file the port keeps in its own form and why.
 
 - Plugin content lives at `plugins/pstack/`, with a Claude Code manifest (`.claude-plugin/plugin.json`) and a Codex manifest (`.codex-plugin/plugin.json`). The repository root holds both marketplaces (`.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`) and the license, notice, readme, and changelog.
 - Upstream's skill text is rewritten in place into its T3 form by the substitutions: Cursor's subagent tool, model slugs, model rule, cloud agents, and `/loop` become T3's `delegate_task`, sheet entries, `schedule_task`, and related tools. The `poteto-mode` skill drops upstream's `disable-model-invocation` flag so the session-start hook can invoke it.
@@ -27,6 +29,6 @@ t3-pstack is a port of [pstack](https://github.com/cursor/plugins/tree/main/psta
 - `plugins/pstack/.claude-plugin/plugin.json`, `plugins/pstack/.codex-plugin/plugin.json`, `.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`
 - `plugins/pstack/hooks/hooks.json`, `plugins/pstack/hooks/codex-hooks.json`, and `plugins/pstack/hooks/session-start-context.md` (each host's session-start hook and its routing text)
 - `plugins/pstack/models.json`, `plugins/pstack/skills/setup-pstack/scripts/t3-sheet.mjs`, `plugins/pstack/skills/poteto-mode/scripts/watch-pr/settle.ts`, `tools/derive-t3.mjs`
-- `NOTICE.md` (this file), `NOTICE-skills.md`, `README.md`, `CHANGES.md`
+- `NOTICE.md` (this file), `NOTICE-skills.md`, `README.md`, `CHANGES.md` (chhoumann/t3-pstack's release history; this fork's is `CHANGELOG.md`)
 
 `LICENSE-cursor-team-kit` and `LICENSE-thermos` are copied verbatim from upstream cursor-team-kit and thermos rather than authored for this port.

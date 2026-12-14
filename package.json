@@ -1,20 +1,26 @@
 {
   "name": "t3-pstack",
   "private": true,
-  "version": "3.0.0",
+  "version": "1.0.0",
   "description": "The installer and development tooling for t3-pstack, Lauren Tan's pstack rewritten in place for T3 Code. The plugin itself lives in plugins/pstack.",
   "author": {
-    "name": "Christian Bager Bach Houmann",
-    "url": "https://github.com/chhoumann"
+    "name": "Manoj Kumar Maharana",
+    "url": "https://github.com/mkmah"
   },
-  "homepage": "https://github.com/chhoumann/t3-pstack",
-  "repository": "https://github.com/chhoumann/t3-pstack",
+  "homepage": "https://github.com/mkmah/t3-pstack",
+  "repository": "https://github.com/mkmah/t3-pstack",
   "license": "MIT",
   "bin": {
     "t3-pstack": "tools/install.mjs"
   },
   "devDependencies": {
+    "@changesets/cli": "3.2.0",
     "fast-check": "4.5.3",
     "typebox": "1.3.34"
+  },
+  "scripts": {
+    "changeset": "changeset",
+    "version-packages": "changeset version && bun tools/version-packages.mjs",
+    "release": "changeset publish"
   }
 }
