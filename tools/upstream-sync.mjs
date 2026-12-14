@@ -148,7 +148,7 @@ function writeChangeset(pins, target, files) {
     '"t3-pstack": patch',
     "---",
     "",
-    `Sync upstream pstack from cursor/plugins \`${pins.map((p) => p.slice(0, 7)).join("`, `")}\` to \`${target.slice(0, 7)}\`, changing ${plugin.length} plugin files.`,
+    `Sync upstream pstack from cursor/plugins \`${pins.map((p) => p.slice(0, 7)).join("`, `")}\` to \`${target.slice(0, 7)}\`, changing ${plugin.length} plugin ${plugin.length === 1 ? "file" : "files"}.`,
     "",
     ...commits.map((c) => `- ${c.replace(/^(\S+)/, "`$1`")}`),
     "",
