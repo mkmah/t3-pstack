@@ -325,10 +325,15 @@ describe("denylistHits", () => {
     expect(denylistHits("synthesizer.md", "we renamed `gpt-4` to `gpt-4o` in `encodingForModel`", RULES.denylist)).toEqual([]);
   });
 
-  test("a team-kit driver points at the T3 surfaces", () => {
-    const hits = denylistHits("playbook.md", "Drive with control-ui.", RULES.denylist);
-    expect(hits).toHaveLength(1);
-    expect(hits[0]).toContain("preview_*");
+  test("control-ui ships with T3 preview guidance and the upstream local examples", () => {
+    const skill = readFileSync(join(import.meta.dir, "../plugins/pstack/skills/control-ui/SKILL.md"), "utf8");
+    expect(denylistHits("playbook.md", "Drive with control-ui.", RULES.denylist)).toEqual([]);
+    expect(skill).toContain("preview_status");
+    expect(skill).toContain("preview_open");
+    expect(skill).toContain("preview_snapshot");
+    expect(skill).toContain("chromium.connectOverCDP");
+    expect(skill).toContain("cannot attach to an Electron window");
+    expect(skill).not.toContain("verify-this");
   });
 
   test("T3 text that names a harness's own paths and tools passes", () => {

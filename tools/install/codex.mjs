@@ -26,6 +26,7 @@ import {
   MARKETPLACE,
   marketplaceCheck,
   neutralCwd,
+  ownedPlugin,
   PLUGIN_ID,
   pluginIntact,
   preserveExtras,
@@ -39,6 +40,10 @@ import {
 } from "./common.mjs";
 
 const REQUEST_TIMEOUT = 60_000;
+
+// Codex counts Git marketplaces installed in this home as local. Without
+// the filter it can also fetch the entire remote catalog.
+const LOCAL_MARKETPLACES = { marketplaceKinds: ["local"] };
 
 // A JSON-RPC client over `codex app-server` stdio.
 export class AppServer {
@@ -70,13 +75,17 @@ export class AppServer {
     this.proc.on("error", failAll);
     this.proc.stdin.on("error", failAll);
     this.proc.on("exit", (code) => failAll(new Error(`codex app-server exited with ${code}`)));
-    let buffer = "";
+    // A plugin/list reply can span thousands of chunks. Search only
+    // the new bytes for LF and decode UTF-8 once the line is complete.
+    const parts = [];
     this.proc.stdout.on("data", (chunk) => {
-      buffer += chunk;
+      let start = 0;
       let newline;
-      while ((newline = buffer.indexOf("\n")) >= 0) {
-        const line = buffer.slice(0, newline).trim();
-        buffer = buffer.slice(newline + 1);
+      while ((newline = chunk.indexOf("\n", start)) >= 0) {
+        parts.push(chunk.subarray(start, newline));
+        const line = Buffer.concat(parts).toString("utf8").trim();
+        parts.length = 0;
+        start = newline + 1;
         let message;
         try {
           message = line ? JSON.parse(line) : {};
@@ -94,6 +103,7 @@ export class AppServer {
         if (message.error) waiter.reject(new Error(`${waiter.method}: ${JSON.stringify(message.error)}`));
         else waiter.resolve(message.result);
       }
+      if (start < chunk.length) parts.push(chunk.subarray(start));
     });
   }
 
@@ -137,7 +147,7 @@ const marketplaceSources = (config) => (config.marketplaces?.[MARKETPLACE] ? [co
 
 async function pluginState(server, dir, skills) {
   const { config } = await server.request("config/read", {});
-  const { marketplaces = [] } = await server.request("plugin/list", {});
+  const { marketplaces = [] } = await server.request("plugin/list", LOCAL_MARKETPLACES);
   const plugin = marketplaces.flatMap((m) => m.plugins ?? []).find((p) => p.id === PLUGIN_ID);
   const versions = installedVersions(cacheDir(dir));
   return {
@@ -422,34 +432,63 @@ async function absent(server, home, hint, off, skills) {
   return checks;
 }
 
-export async function retireCodex(home, { trusted, hint, skills, pluginRoot }, write, steps = []) {
+// Codex can leave the cache behind when its marketplace goes away. In
+// that case identify the installed copies themselves before removing them.
+function ownedCache(active, pluginRoot) {
+  if (!lstatSync(active, { throwIfNoEntry: false })?.isDirectory()) return false;
+  const versions = installedVersions(active);
+  return versions.length > 0 && versions.every((v) => ownedPlugin(join(active, v), pluginRoot));
+}
+
+// Codex plugin removal leaves trust in the user config. Drop only the
+// session-start approval, keeping any other settings for the hook.
+async function removeTrust(server, hook, steps) {
+  const { layers } = await server.request("config/read", { includeLayers: true });
+  const user = layers.find((layer) => layer.name.type === "user");
+  const { trusted_hash, trusted_content_hash, ...settings } = user.config.hooks?.state?.[hook] ?? {};
+  if (!trusted_hash && !trusted_content_hash) return;
+  await server.request("config/value/write", {
+    keyPath: `hooks.state.${JSON.stringify(hook)}`, mergeStrategy: "replace",
+    value: Object.keys(settings).length ? settings : null, expectedVersion: user.version,
+  });
+  steps.push(`removed trust for ${hook}`);
+}
+
+export async function retireCodex(home, { trusted, hint, skills, pluginRoot, codexHook }, write, steps = []) {
   if (!existsSync(home.dir)) return [];
   const active = cacheDir(home.dir);
   const { config } = await withServer(home, (server) => server.request("config/read", {}));
   const sources = marketplaceSources(config);
-  const checks = [];
-  if (config.plugins?.[PLUGIN_ID] || existsSync(active)) {
-    if (!trustedOnly(sources, trusted)) {
-      const problem = sources.length ? "unverified marketplace source" : "missing marketplace source";
-      checks.push(check("marketplace", false, `${problem} for ${PLUGIN_ID} in ${home.dir}`,
-        `review ${join(home.dir, "config.toml")} and pass the matching --source before removing it`));
-    } else if (write) {
-      preserveCache(home, active, pluginRoot, steps);
-      runCli(home.bin, ["plugin", "remove", PLUGIN_ID], { CODEX_HOME: home.dir });
-      steps.push(`removed ${PLUGIN_ID} from ${home.dir}`);
-    } else if (config.plugins?.[PLUGIN_ID]) {
-      checks.push(check("registration", false, `${PLUGIN_ID} can be restored by marketplace refresh`, hint));
-    }
-  }
-  // A refresh under T3's launch override can reinstall a removed plugin.
-  // Never run the off check with that override or remove a shared catalog.
-  if (write && config.marketplaces?.[MARKETPLACE]?.source_type === "git" && trustedOnly(sources, trusted)) {
-    const { marketplaces } = await withServer(home, (server) => server.request("plugin/list", {}));
+  const verifiedSource = trustedOnly(sources, trusted);
+  const present = () => config.plugins?.[PLUGIN_ID] || existsSync(active);
+  const managed = sources.length ? verifiedSource : !present() || ownedCache(active, pluginRoot);
+  if (write && managed) preserveCache(home, active, pluginRoot, steps);
+  // Remove a verified single-plugin Git source first. A refresh under
+  // T3's launch override can otherwise restore the cache between removals.
+  if (write && config.marketplaces?.[MARKETPLACE]?.source_type === "git" && verifiedSource) {
+    const { marketplaces } = await withServer(home, (server) => server.request("plugin/list", LOCAL_MARKETPLACES));
     const plugins = marketplaces.find((m) => m.name === MARKETPLACE)?.plugins;
     if (plugins?.length === 1 && plugins[0].id === PLUGIN_ID) {
       runCli(home.bin, ["plugin", "marketplace", "remove", MARKETPLACE], { CODEX_HOME: home.dir });
       steps.push(`removed the ${MARKETPLACE} Git marketplace from ${home.dir}`);
     }
   }
-  return [...checks, ...await withServer(home, (server) => absent(server, home, hint, true, skills))];
+  const checks = [];
+  if (!managed && present()) {
+    const problem = sources.length ? "unverified marketplace source" : "missing marketplace source";
+    hint = sources.length
+      ? `review ${join(home.dir, "config.toml")} and pass the matching --source before removing it`
+      : `review ${home.dir} and back up any cache edits, then run \`codex plugin remove ${PLUGIN_ID}\` with CODEX_HOME set to ${home.dir}`;
+    checks.push(check("marketplace", false, `${problem} for ${PLUGIN_ID} in ${home.dir}`, hint));
+  } else if (write && present()) {
+    runCli(home.bin, ["plugin", "remove", PLUGIN_ID], { CODEX_HOME: home.dir });
+    steps.push(`removed ${PLUGIN_ID} from ${home.dir}`);
+  } else if (config.plugins?.[PLUGIN_ID] && sources.length) {
+    checks.push(check("registration", false, `${PLUGIN_ID} can be restored by marketplace refresh`, hint));
+  }
+  return withServer(home, async (server) => {
+    const hook = `${PLUGIN_ID}:${codexHook.path}:session_start:0:0`;
+    if (write && managed && config.hooks?.state?.[hook]) await removeTrust(server, hook, steps);
+    return [...checks, ...await absent(server, home, hint, true, skills)];
+  });
 }

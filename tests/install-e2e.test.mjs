@@ -21,7 +21,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { codexModel, fixtureModel } from "./fixture-model.mjs";
 import { AppServer } from "../tools/install/codex.mjs";
@@ -366,6 +366,26 @@ describe.skipIf(!enabled)("the installer, on a release that changes the hook ent
   }, 300_000);
 });
 
+describe.skipIf(!enabled)("Codex marketplace checkout", () => {
+  isolate({});
+
+  test("Codex installs the verified release with core.autocrlf=true", () => {
+    // Start from the committed bytes, like the installer in a release tarball,
+    // even when the checkout running this test already has CRLF line endings.
+    const origin = join(root, "origin");
+    const source = "https://example.invalid/t3-pstack.git";
+    const config = join(root, "gitconfig");
+    sh("git", ["-c", "core.autocrlf=false", "clone", "-q", "--no-tags", repoRoot, origin]);
+    sh("git", ["-C", origin, "tag", `v${version}`]);
+    writeFileSync(config, `[core]\n\tautocrlf = true\n[url "${pathToFileURL(origin)}"]\n\tinsteadOf = ${source}\n`);
+
+    const output = sh("node", [join(origin, "tools/install.mjs"), "install", "--source", source], {
+      USERPROFILE: home, GIT_CONFIG_GLOBAL: config,
+    });
+    expect(output).toContain(`session-start hook trusted: ${HOOK} trusted`);
+  }, 300_000);
+});
+
 // Git marketplaces, served from repositories in the throwaway root: the global
 // Git config sends each source's URL there. `claude` is off PATH, because
 // Claude Code fetches a GitHub marketplace without that config and would reach
@@ -572,6 +592,43 @@ describe.skipIf(!enabled)("the installer, on Git marketplaces", () => {
     expect(launch("list"), "T3 restored an off plugin after main moved").not.toMatch(/t3-pstack@t3-pstack\s+installed/);
     expect(existsSync(join(home, dir, "plugins/cache/t3-pstack/t3-pstack"))).toBe(false);
   }, 300_000);
+
+  test("off update removes a cache restored between plugin and marketplace removal", () => {
+    expect(installer("enable", null).status).toBe(0);
+    // Replay a refresh under T3's launch override during a 3.1.0 disable.
+    writeFileSync(join(home, ".local/share/t3-pstack/off"), "");
+    codex(".codex", "plugin", "remove", PLUGIN_ID);
+    codex(".codex", "-c", `plugins.${PLUGIN_ID}.enabled=true`, "plugin", "marketplace", "upgrade");
+    codex(".codex", "plugin", "marketplace", "remove", "t3-pstack");
+    const config = () => readFileSync(join(home, ".codex/config.toml"), "utf8");
+    expect(config()).not.toContain(`[plugins."${PLUGIN_ID}"]`);
+    expect(config()).toContain(HOOK);
+    expect(cached(".codex")).toEqual([version]);
+    const before = config();
+    const doctor = installer("doctor", null);
+    const problems = row(doctor.report, ".codex").checks.filter((c) => !c.ok);
+    expect(problems, "doctor should point to disable without asking for a missing source").toMatchObject([
+      { name: "T3 off", fix: "rerun `npx -y github:mkmah/t3-pstack disable`" },
+    ]);
+    expect(config()).toBe(before);
+    const result = installer("update", null);
+    expect(result.status, "off update left a restored cache stuck without its marketplace").toBe(0);
+    expect(existsSync(join(home, ".codex/plugins/cache/t3-pstack/t3-pstack"))).toBe(false);
+    expect(config()).not.toContain(HOOK);
+    expect(installer("doctor", null).status).toBe(0);
+  });
+
+  test("disable can retry after an unrecognized cache is moved aside", () => {
+    expect(installer("enable", null).status).toBe(0);
+    const cache = join(home, ".codex/plugins/cache/t3-pstack/t3-pstack");
+    rmSync(cache, { recursive: true });
+    writeFileSync(cache, "notes");
+    expect(installer("disable", null).status).toBe(1);
+    expect(readFileSync(cache, "utf8")).toBe("notes");
+    expect(marketplace(".codex"), "disable dropped the source before validating the cache").toBe(pinned(`https://github.com/${HOME_REPO}.git`));
+    rmSync(cache);
+    expect(installer("disable", null).status).toBe(0);
+  });
 
   test("off leaves a shared Git marketplace for manual review", () => {
     const dir = ".codex-shared";
@@ -898,6 +955,8 @@ describe.skipIf(!enabled)("unattributed plugin settings", () => {
     for (const dir of [".claude", ".codex"]) {
       expect(failing(row(report, dir).checks).join(), "off must explain why a source cannot be verified").toContain("missing marketplace source");
     }
+    const problem = row(report, ".codex").checks.find((c) => c.name === "marketplace");
+    expect(problem.fix, "a missing source cannot be matched with --source").toContain(`codex plugin remove ${PLUGIN_ID}`);
     expect(readFileSync(claude, "utf8")).toBe(first);
     expect(readFileSync(codex, "utf8")).toBe(second);
   });
@@ -920,6 +979,21 @@ describe.skipIf(!enabled)("Codex cache recovery", () => {
   const cache = () => join(home, ".codex/plugins/cache/t3-pstack/t3-pstack");
   const skill = () => join(cache(), version, "skills/why/SKILL.md");
   const original = readFileSync(join(repoRoot, "plugins/pstack/skills/why/SKILL.md"), "utf8");
+
+  test("disable retires a recognized cache after Codex removes the marketplace", () => {
+    sh("codex", ["plugin", "marketplace", "remove", "t3-pstack"]);
+    const file = join(home, ".codex/config.toml");
+    const other = '[hooks.state."other:session_start:0:0"]\nenabled = false\n';
+    writeFileSync(file, readFileSync(file, "utf8") + "\n" + other);
+    const off = installer("disable");
+    expect(off.status, "removing the marketplace first stranded the installed plugin").toBe(0);
+    expect(existsSync(cache())).toBe(false);
+    const config = readFileSync(file, "utf8");
+    expect(config).not.toContain(PLUGIN_ID);
+    expect(config).toContain(other);
+    expect(installer("doctor").status).toBe(0);
+    expect(installer("enable").status).toBe(0);
+  });
 
   test("a cache dotfile does not replace a verified installation", () => {
     const file = join(cache(), ".DS_Store");
