@@ -137,7 +137,7 @@ Run [`update`](#set-up-t3-code) after a release or when you add a provider CLI. 
 To check one release instead of `main`, pin its tag:
 
 ```shell
-npx -y github:mkmah/t3-pstack#v1.0.0 doctor
+npx -y github:mkmah/t3-pstack#v1.1.0 doctor
 ```
 
 Release notes live in [CHANGELOG.md](CHANGELOG.md), and the history before the fork in [chhoumann/t3-pstack's CHANGES.md](https://github.com/chhoumann/t3-pstack/blob/main/CHANGES.md). For custom paths and forks, see [Custom locations](docs/SETUP.md#custom-locations).
