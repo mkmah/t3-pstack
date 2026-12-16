@@ -361,8 +361,56 @@ describe("files the installer replaces", () => {
   });
 });
 
-describe("codex app-server output that is not JSON-RPC", () => {
-  test("fails the request instead of crashing the run", async () => {
+describe("codex app-server output", () => {
+  // Feed stdout directly so pipe buffering cannot change the chunk boundaries.
+  function idleServer() {
+    const dir = tmp();
+    const bin = join(dir, "codex");
+    writeFileSync(bin, "#!/bin/sh\nexec cat >/dev/null\n", { mode: 0o755 });
+    return new AppServer({ dir, bin }, []);
+  }
+
+  test("does not rescan the growing plugin/list reply for each chunk", async () => {
+    const server = idleServer();
+    try {
+      const reply = server.request("plugin/list", {});
+      const chunks = ['{"id":1,', '"result":', '"plugins"}'].map((s) => Buffer.from(s));
+      // Count the search ranges before the first newline, independent of CPU speed.
+      let searched;
+      const strings = spyOn(String.prototype, "indexOf");
+      const buffers = spyOn(Buffer.prototype, "indexOf");
+      try {
+        for (const chunk of chunks) server.proc.stdout.emit("data", chunk);
+        searched = [...strings.mock.contexts, ...buffers.mock.contexts].reduce((sum, s) => sum + s.length, 0);
+      } finally {
+        buffers.mockRestore();
+        strings.mockRestore();
+      }
+      server.proc.stdout.emit("data", Buffer.from("\n"));
+      expect(await reply).toBe("plugins");
+      expect(searched, "newline search rescanned earlier chunks").toBe(Buffer.concat(chunks).length);
+    } finally {
+      server.close();
+    }
+  });
+
+  test("preserves split UTF-8 and reads multiple lines ending at a chunk boundary", async () => {
+    const server = idleServer();
+    try {
+      const reply = server.request("plugin/list", {});
+      const data = Buffer.from('{"id":1,"result":"🔌"}\n{"method":"ready"}\n');
+      const split = data.indexOf("🔌") + 1;
+      server.proc.stdout.push(data.subarray(0, split));
+      server.proc.stdout.push(data.subarray(split));
+      server.proc.stdout.push(Buffer.from('{"method":"done"}\n'));
+      expect(await reply, "UTF-8 character split across chunks").toBe("🔌");
+      expect(server.notifications).toEqual([{ method: "ready" }, { method: "done" }]);
+    } finally {
+      server.close();
+    }
+  });
+
+  test("non-JSON output fails the request instead of crashing the run", async () => {
     const dir = tmp();
     const bin = join(dir, "codex");
     writeFileSync(bin, "#!/bin/sh\necho 'token sk-live-123 expired'\nexec cat >/dev/null\n");

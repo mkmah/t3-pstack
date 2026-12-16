@@ -21,7 +21,7 @@ The remaining triggers live only here:
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
 - Before commit → `/deslop`. Before review → **no-comments**.
-- Shipping UI / IDE / CLI → the matching control skill. That is the project's verify skill when it has one (`/create-verification-skill` makes one). Otherwise web UIs run through T3's `preview_*` tools, simulators through T3's `device_*` tools, and CLIs and TUIs through their own commands. The evidence is the artifact, such as a `preview_snapshot` saved with `save: true`, a recording, or the real output.
+- Shipping UI / IDE / CLI → the matching control skill. That is the project's verify skill when it has one (`/create-verification-skill` makes one). Otherwise use `/control-ui` for web and Electron UIs, T3's `device_*` tools for simulators, and the project's own commands for CLIs and TUIs. The evidence is the artifact, such as a `preview_snapshot` saved with `save: true`, a recording, or the real output.
 - A number you measured → **benchmark-checklist**.
 - PR status → the **Babysit** playbook. Landing a green stack → the **Shipping** playbook.
 - Deploying to a managed platform (Cloudflare, Vercel, Fly, Netlify, and the like) → load that platform's skill, project-local or installed, before running its CLI, the same way Shipping step 1 resolves the forge before the first PR operation.

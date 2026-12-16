@@ -1,6 +1,18 @@
 {
   "substitutions": [
     {
+      "files": "^control-ui/SKILL\\.md$",
+      "pattern": "Use local browser automation to verify UI behavior with evidence. First reuse the repo's own Playwright, browser, or Electron harness if it exists; otherwise assemble a temporary local harness around the app's dev server or Chromium debug port.",
+      "replacement": "Run project tests with the project's own runner. When the user asks for browser work, use the tool they name or default to T3's shared preview when available. Start a preview check with `preview_status`. Use `preview_open` when no tab can be automated. Prefer `preview_snapshot` and the latest element references. Before replying, close tabs you opened for your check unless the user asked for them or is using them.\n\nUse the local setup and examples below for project tests or when T3's current browser instructions allow a fallback. Reuse the project's verification skill or existing Playwright, browser, or Electron harness first. A missing preview tab alone does not justify switching tools. T3's shared preview opens web pages and cannot attach to an Electron window, so skip it for an Electron app. Launch the app with `--remote-debugging-port=<debug-port> --remote-debugging-address=127.0.0.1 --user-data-dir=<temp-dir>` and connect with the CDP harness below.",
+      "rationale": "T3 owns the shared preview session and tells the agent when it may switch to a local driver. The preview cannot reach an Electron window, so Electron goes straight to CDP."
+    },
+    {
+      "files": "^control-ui/SKILL\\.md$",
+      "pattern": "- Creating before/after evidence for `verify-this`.",
+      "replacement": "- Creating before/after evidence for the project's verification skill.",
+      "rationale": "The port excludes verify-this."
+    },
+    {
       "pattern": "Older defaults put another Gemini model, then `gemini-4-neon-high`, in the panel seat. So in any rule, a `gemini-4-neon-high` entry, or a `gemini-4-*` entry other than `gemini-4-neon-*`, in a panel role (`arena runners`, `arena cross-judge pool`, `interrogate reviewers`) is an old default. Each one becomes `gemini-4-neon-xhigh`. A Gemini 4 Neon entry at any other level is the user's choice and stays. Tell the user which entries you replaced.",
       "files": "^skills/setup-pstack/SKILL\\.md$",
       "replacement": "Older defaults put another Gemini model, then Gemini 4 Neon at a `high` reasoning level, in the panel seat. So in any sheet, a Gemini 4 Neon entry at `high`, or an entry whose model ID's last `/` part matches `gemini-4-*` other than Gemini 4 Neon, in a panel role (`arena runners`, `arena cross-judge pool`, `interrogate reviewers`) is an old default. Each one becomes Gemini 4 Neon at `xhigh` on the same provider instance, such as `antigravity/gemini-4-neon thought_level=xhigh`, if `orchestrator_capabilities` with `search: \"gemini-4-neon\"` lists it there. A Gemini 4 Neon entry at any other level is the user's choice and stays. Tell the user which entries you replaced.",
@@ -67,6 +79,18 @@
       "files": "^skills/poteto-help/SKILL\\.md$"
     },
     {
+      "pattern": "Installing changes nothing until the user invokes a skill. Only `/setup-pstack` loads from the user's words.",
+      "replacement": "Where the session-start hook runs, it tells the agent when to enter `/poteto-mode`. Depending on the harness, skills such as `/setup-pstack` and `/control-ui` can also load from the user's words.",
+      "rationale": "T3 routes through poteto-mode and carries team kit skills without the manual invocation flag.",
+      "files": "^skills/poteto-help/SKILL\\.md$"
+    },
+    {
+      "pattern": "Only `/setup-pstack` loads from the user's words. The others load when the user types them or when `/poteto-mode` runs them, and it doesn't run every skill.",
+      "replacement": "Most skills need an explicit invocation. Type the skill's name or let `/poteto-mode` run it when its playbook calls for it.",
+      "rationale": "Automatic skill discovery depends on the harness and includes more than setup-pstack.",
+      "files": "^skills/poteto-help/SKILL\\.md$"
+    },
+    {
       "pattern": "maps a model to each role, and writes a rule. The rule applies to new chats.",
       "replacement": "maps a T3 provider and model to each role, and writes the model sheet. The sheet applies to new chats.",
       "rationale": "the T3 sheet replaces the Cursor rule (The sheet)",
@@ -127,8 +151,8 @@
       "files": "^skills/poteto-help/SKILL\\.md$"
     },
     {
-      "pattern": "- `/deslop`, `control-cli`, and `control-ui` ship in the `cursor-team-kit` plugin.\n- `/loop` and `/create-skill` are Cursor built-ins.\n",
-      "replacement": "- `/deslop` ships in this plugin. The team kit's app drivers have no T3 port. The project's verify skill and T3's `preview_*` and `device_*` tools drive apps instead.\n- Loops run through T3's `schedule_task`, and skill authoring through the harness's own skill-authoring skill.\n",
+      "pattern": "Not in pstack:\n\n- `/deslop`, `control-cli`, and `control-ui` ship in the `cursor-team-kit` plugin.\n- `/loop` and `/create-skill` are Cursor built-ins.\n",
+      "replacement": "### Other skills and tools\n\n- `/deslop` and `/control-ui` ship in this plugin. Use the project's verify skill when available. T3's `device_*` tools drive simulators and the project's commands drive CLIs.\n- Loops run through T3's `schedule_task`, and skill authoring through the harness's own skill-authoring skill.\n",
       "rationale": "team-kit and Cursor built-ins (UI evidence; Tool actions: Schedule)",
       "files": "^skills/poteto-help/SKILL\\.md$"
     },
@@ -223,7 +247,7 @@
     },
     {
       "pattern": "- Shipping UI / IDE / CLI → `control-ui` or `control-cli` from `cursor-team-kit`.",
-      "replacement": "- Shipping UI / IDE / CLI → the matching control skill. That is the project's verify skill when it has one (`/create-verification-skill` makes one). Otherwise web UIs run through T3's `preview_*` tools, simulators through T3's `device_*` tools, and CLIs and TUIs through their own commands. The evidence is the artifact, such as a `preview_snapshot` saved with `save: true`, a recording, or the real output.",
+      "replacement": "- Shipping UI / IDE / CLI → the matching control skill. That is the project's verify skill when it has one (`/create-verification-skill` makes one). Otherwise use `/control-ui` for web and Electron UIs, T3's `device_*` tools for simulators, and the project's own commands for CLIs and TUIs. The evidence is the artifact, such as a `preview_snapshot` saved with `save: true`, a recording, or the real output.",
       "rationale": "UI evidence",
       "files": "^skills/poteto-mode/SKILL\\.md$"
     },
@@ -869,7 +893,7 @@
       "hint": "Cursor built-in; the harness's skill-authoring skill"
     },
     {
-      "regex": "control-(?:ui|cli)",
+      "token": "control-cli",
       "hint": "cursor-team-kit driver; the project's verify skill or T3's preview_* / device_* tools"
     },
     {
